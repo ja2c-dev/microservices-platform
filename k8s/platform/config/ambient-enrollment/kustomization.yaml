@@ -18,21 +18,21 @@ resources:
   - cert-manager-network-policy-requerid-from-enrollment.yaml
   - external-secrets-network-policy-requerid-from-enrollment.yaml
   - fluent-bit-collector-network-policy-requerid-from-enrollment.yaml
-#  - gitlab-network-policy-requerid-from-enrollment.yaml
+  - gitlab-network-policy-requerid-from-enrollment.yaml
   - headlamp-network-policy-requerid-from-enrollment.yaml
-#  - jenkins-network-policy-requerid-from-enrollment.yaml
+  - jenkins-network-policy-requerid-from-enrollment.yaml
   - kiali-network-policy-requerid-from-enrollment.yaml
   - mailpit-network-policy-requerid-from-enrollment.yaml
-#  - nexus-network-policy-requerid-from-enrollment.yaml
+  - nexus-network-policy-requerid-from-enrollment.yaml
   - opensearch-network-policy-requerid-from-enrollment.yaml
   - postgres-network-policy-requerid-from-enrollment.yaml
   - prometheus-stack-network-policy-requerid-from-enrollment.yaml
   - rabbitmq-network-policy-requerid-from-enrollment.yaml
   - redis-network-policy-requerid-from-enrollment.yaml
   - redis-insight-network-policy-requerid-from-enrollment.yaml
- # - sonarqube-network-policy-requerid-from-enrollment.yaml
+  - sonarqube-network-policy-requerid-from-enrollment.yaml
   - tempo-network-policy-requerid-from-enrollment.yaml
-#  - trivy-network-policy-requerid-from-enrollment.yaml
+  - trivy-network-policy-requerid-from-enrollment.yaml
   - vault-network-policy-requerid-from-enrollment.yaml
   - vault-config-operator-network-policy-requerid-from-enrollment.yaml
   - namespaces-add-ambient-labels.yaml

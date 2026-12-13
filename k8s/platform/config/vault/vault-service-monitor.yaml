@@ -13,6 +13,15 @@ spec:
     matchNames:
       - secrets-manager
   endpoints:
-    - port: http # El chart de Vault expone 8200 con nombre "http"
+    - port: http # El chart de Vault expone 8200 con nombre "http" (ahora TLS)
       path: /v1/sys/metrics
       interval: 30s
+      # C2-01: el listener :8200 es HTTPS nativo — scrape por https con la CA
+      # de plataforma (CM platform-ca, este mismo ns) y el SAN del cert vault-tls.
+      scheme: https
+      tlsConfig:
+        serverName: vault.secrets-manager.svc.cluster.local
+        ca:
+          configMap:
+            name: platform-ca
+            key: ca.crt

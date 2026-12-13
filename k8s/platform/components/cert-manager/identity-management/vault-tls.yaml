@@ -1,0 +1,38 @@
+# Cert TLS del listener de Vault (:8200) — C2-01: el flujo de credenciales
+# ESO/VCO -> Vault deja de ser HTTP plano. Firmado por platform-ca-issuer.
+# SANs: el Service "vault" en secrets-manager + localhost/127.0.0.1 — el probe
+# exec `vault status` del StatefulSet usa VAULT_ADDR=https://127.0.0.1:8200
+# (global.tlsDisable: false en vault-values) y verifica contra VAULT_CACERT.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vault-tls
+  namespace: secrets-manager
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: vault-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: vault.secrets-manager.svc.cluster.local
+  dnsNames:
+    - vault
+    - vault.secrets-manager
+    - vault.secrets-manager.svc
+    - vault.secrets-manager.svc.cluster.local
+    - vault-agent-injector
+    - vault-agent-injector.secrets-manager
+    - vault-agent-injector.secrets-manager.svc
+    - vault-agent-injector.secrets-manager.svc.cluster.local
+    - localhost
+  ipAddresses:
+    - 127.0.0.1
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

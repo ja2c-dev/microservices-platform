@@ -5,3 +5,4 @@ resources:
   - rabbitmq-service-monitor.yaml
   - rabbitmq-network-policy.yaml
   - rabbitmq-ingress-route.yaml
+  - rabbitmq-backend-tls-policy.yaml

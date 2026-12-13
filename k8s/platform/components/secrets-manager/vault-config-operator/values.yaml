@@ -1,5 +1,18 @@
 enableCertManager: true
 enableMonitoring: false
+# C2-01: Vault sirve HTTPS nativo (listener TLS). VAULT_CACERT apunta al
+# ConfigMap platform-ca que trust-manager distribuye a secrets-manager
+# (components/cert-manager/identity-management/ca-configmaps.yaml, wave 3).
 env:
   - name: VAULT_ADDR
-    value: http://vault.secrets-manager.svc.cluster.local:8200
+    value: https://vault.secrets-manager.svc.cluster.local:8200
+  - name: VAULT_CACERT
+    value: /vault-ca/ca.crt
+volumes:
+  - name: platform-ca
+    configMap:
+      name: platform-ca
+volumeMounts:
+  - name: platform-ca
+    mountPath: /vault-ca
+    readOnly: true

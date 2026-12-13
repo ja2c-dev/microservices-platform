@@ -32,18 +32,25 @@ externalConfig:
 redisExporter:
   enabled: true
 
-# TLS (P1) — VERIFICADO en helm show values (chart 0.16.9): el CR soporta
-#   TLS: {ca: ca.key, cert: tls.crt, key: tls.key, secret: {secretName: <secret>}}
-# Pendiente de implementar:
-#   1. Certificate redis-tls en components/cert-manager (wave 2).
-#   2. TLS.secret.secretName: redis-tls aquí.
-#   3. Clientes: gitlab (global.redis TLS + CA — campo por verificar) y
-#      redis-insight (conexión rediss:// en su config persistida — se pierde
-#      al reiniciar por emptyDir a propósito).
-#
+# TLS (C2-03) — VERIFICADO en helm show values (chart 0.16.9). El Secret
+# redis-tls lo emite cert-manager (identity-management/redis-tls.yaml, wave 2).
+# Corrección de la receta comentada: la clave de CA es ca.crt (no ca.key).
+# Clientes: gitlab (global.redis.scheme rediss + redisTLS.caFile, ya cableado)
+# y redis-insight (rediss:// en su config persistida — se pierde al reiniciar
+# por emptyDir a propósito: reconfigurar con ca.crt tras el flip).
+TLS:
+  ca: ca.crt
+  cert: tls.crt
+  key: tls.key
+  secret:
+    secretName: redis-tls
+
 # ServiceMonitor del chart desactivado a propósito: el SM canónico lo crea
 # config/redis/ (fuera del chart) — evita un segundo SM duplicado sobre el
 # mismo exporter. `serviceMonitor` ES campo real del chart (interval,
 # scrapeTimeout, namespace, extraLabels); no tocar.
+# Tras TLS el :6379 sigue siendo el mismo puerto (TLS sobre AMQP, no puerto
+# nuevo) — las CNP de egress no cambian. Verificar que el ot-operator no
+# expone un segundo puerto TLS (NO VERIFICADO).
 serviceMonitor:
   enabled: false

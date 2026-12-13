@@ -1,14 +1,16 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: nexus
+  name: kiali
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
     platform.dev/wave: "10"
     platform.dev/stage: component
-    platform.dev/group: devops-tools
+    platform.dev/group: kiali
   annotations:
+    # Wave 10: tras cert-manager/istio -7, vault/ESO -6, VCO -5, cfg-vco -4 y
+    # cfg-eso -3. El prefijo solo ordena el fichero; la wave la fija la anotación.
     argocd.argoproj.io/sync-wave: "10"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -17,10 +19,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/devops-tools/nexus
+    path: k8s/platform/components/util/kiali
   destination:
     server: https://kubernetes.default.svc
-    namespace: devops-tools
+    namespace: kiali-operator
   syncPolicy:
     automated:
       prune: true
@@ -28,6 +30,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
     retry:
       limit: 10
       backoff:

@@ -1,7 +1,7 @@
 # Compatibilidad Ambient de RabbitMQ — SOLO requerida tras el enrollment.
-# Consumidores AMQP, probes del kubelet, scrape, gestión del operador y peers
-# llegan vía ztunnel (host/remote-node; probe TCP del kubelet a 5672 →
-# link-local → world, drop verificado). Egress capturado por 15001/15008.
+# Consumidores AMQPS, probes del kubelet, scrape, gestión del operador y peers
+# llegan vía ztunnel (host/remote-node; drop verificado). Egress capturado por
+# 15001/15008. C2-05: 5672/15672 retirados (listeners planos cerrados).
 # sync-wave -1: antes que los labels de Namespace.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -24,11 +24,7 @@ spec:
         - ports:
             - port: "5671"
               protocol: TCP
-            - port: "5672"
-              protocol: TCP
             - port: "15671"
-              protocol: TCP
-            - port: "15672"
               protocol: TCP
             - port: "15692"
               protocol: TCP
@@ -42,11 +38,7 @@ spec:
         - ports:
             - port: "5671"
               protocol: TCP
-            - port: "5672"
-              protocol: TCP
             - port: "15671"
-              protocol: TCP
-            - port: "15672"
               protocol: TCP
             - port: "15692"
               protocol: TCP

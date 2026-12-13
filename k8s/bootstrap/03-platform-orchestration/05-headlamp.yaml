@@ -1,18 +1,13 @@
-# Application: redis
-# Wave 07 (tras cluster-secret-store en -1): operador + Redis standalone
-# compartido de data-services, antes de su consumidor GitLab (wave 18).
-# El password viene de Vault vía redis-es.yaml; ArgoCD ya no lo consume (usa su
-# Redis embebido).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: redis
+  name: headlamp
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
     platform.dev/wave: "05"
     platform.dev/stage: component
-    platform.dev/group: data-services
+    platform.dev/group: headlamp
   annotations:
     argocd.argoproj.io/sync-wave: "05"
   finalizers:
@@ -22,10 +17,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/data-services/redis
+    path: k8s/platform/components/util/dashboard/headlamp
   destination:
     server: https://kubernetes.default.svc
-    namespace: data-services
+    namespace: headlamp
   syncPolicy:
     automated:
       prune: true
@@ -33,10 +28,9 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true
     retry:
       limit: 10
       backoff:
-        duration: 30s
+        duration: 10s
         factor: 2
-        maxDuration: 5m
+        maxDuration: 3m

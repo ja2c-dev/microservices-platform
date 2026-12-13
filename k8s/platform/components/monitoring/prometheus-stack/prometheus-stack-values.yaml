@@ -39,18 +39,20 @@ prometheus:
     # Receptor de remote write: el metrics-generator de Tempo envía métricas RED y service graph
     enableRemoteWriteReceiver: true
 
-    # TLS del servidor :9090 (P2) — PENDIENTE, flip coordinado en UN solo sync.
-    # El cert ya se emite (components/cert-manager/prometheus-server-tls.yaml).
-    # Bloque propuesto — campos NO VERIFICADO contra kube-prometheus-stack 94.3.0:
-    #   web:
-    #     tlsConfig:
-    #       cert: { secret: { name: prometheus-server-tls, key: tls.crt } }
-    #       keySecret: { name: prometheus-server-tls, key: tls.key }
-    # En el MISMO sync, obligatorio (si no, muere en silencio):
-    #   - grafana.additionalDataSources: url https:// + tlsAuthWithCACert +
-    #     CA montada (grafana.extraVolumes con CM platform-ca + $__file{}).
-    #   - tempo metricsGenerator.remoteWriteUrl → https + tls_config.ca_file.
-    #   - self-scrape: SM propio del stack con scheme https + tlsConfig.
+    # TLS del servidor :9090 (C2-02) — WebTLSConfig del CR Prometheus.
+    # El operador genera el web-config y migra los probes a HTTPS él solo.
+    # En el MISMO sync (obligatorio): grafana datasource https + CA (abajo),
+    # tempo remoteWriteUrl https (tempo-values.yaml) y self-scrape https
+    # (serviceMonitor más abajo) — sin ellos datasource y remote-write mueren.
+    web:
+      tlsConfig:
+        cert:
+          secret:
+            name: prometheus-server-tls
+            key: tls.crt
+        keySecret:
+          name: prometheus-server-tls
+          key: tls.key
 
     # Persistencia: Vital para no perder tus gráficas y datos al reiniciar pods
     storageSpec:
@@ -60,6 +62,18 @@ prometheus:
           resources:
             requests:
               storage: 10Gi
+
+  # C2-02: self-scrape por HTTPS. tlsConfig es SafeTLSConfig del operador:
+  # ca por ConfigMap platform-ca (trust-manager) y serverName del cert
+  # (SAN: prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local).
+  serviceMonitor:
+    scheme: https
+    tlsConfig:
+      serverName: prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local
+      ca:
+        configMap:
+          name: platform-ca
+          key: ca.crt
 
 # 2. Operador, reloader y Jobs del admission hook
 prometheusOperator:
@@ -138,8 +152,14 @@ grafana:
       cpu: 500m
       memory: 512Mi
 
-  # Aplica a los sidecars de dashboards y datasources
+  # C2-02: el datasource por defecto del chart es HTTP y no admite
+  # secureJsonData → se apaga y se re-crea vía additionalDataSources (abajo),
+  # reponiendo también el de Alertmanager (sigue en HTTP).
   sidecar:
+    datasources:
+      defaultDatasourceEnabled: false
+      isDefaultDatasource: false
+    # Aplica a los sidecars de dashboards y datasources
     resources:
       requests:
         cpu: 50m
@@ -168,6 +188,40 @@ grafana:
     # 2. SOLUCIÓN AL PERMISSION DENIED:
     # Estas propiedades NO están en el bloque 'adminApi',
     # deben colgar directamente de 'grafana:'
+
+  # C2-02: datasources https. La CA llega por $__file{} al ConfigMap
+  # platform-ca montado en extraVolumes (abajo); tlsAuthWithCACert la exige.
+  additionalDataSources:
+    - name: Prometheus
+      uid: prometheus
+      type: prometheus
+      access: proxy
+      isDefault: true
+      url: https://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/
+      jsonData:
+        httpMethod: POST
+        timeInterval: 30s
+        tlsAuthWithCACert: true
+      secureJsonData:
+        tlsCACert: $__file{/platform-ca/ca.crt}
+    - name: Alertmanager
+      uid: alertmanager
+      type: alertmanager
+      access: proxy
+      url: http://prometheus-kube-prometheus-alertmanager.monitoring:9093/
+      jsonData:
+        handleGrafanaManagedAlerts: false
+        implementation: prometheus
+
+  # CM platform-ca (trust-manager) para el $__file del datasource Prometheus.
+  extraVolumes:
+    - name: platform-ca
+      configMap:
+        name: platform-ca
+  extraVolumeMounts:
+    - name: platform-ca
+      mountPath: /platform-ca
+      readOnly: true
 
   initChownData:
     enabled: false # Desactiva el contenedor que da error

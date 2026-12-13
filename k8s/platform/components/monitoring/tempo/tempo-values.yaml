@@ -20,9 +20,12 @@ tempo:
 
   # Métricas RED y service graph hacia Prometheus (requiere enableRemoteWriteReceiver en
   # prometheus-stack-values.yaml). Tempo 3.x no soporta el processor local-blocks.
+  # C2-02: remote write por HTTPS (Prometheus sirve TLS con el cert de
+  # platform-ca). La verificación la hace el cliente Go con SSL_CERT_FILE
+  # apuntando al CM platform-ca montado abajo (trust-manager, wave 3).
   metricsGenerator:
     enabled: true
-    remoteWriteUrl: "http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
+    remoteWriteUrl: "https://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
     storage:
       path: /var/tempo/metrics
 
@@ -33,12 +36,23 @@ tempo:
           - service-graphs
           - span-metrics
 
-# TLS por endpoint (P2) — NO VERIFICADO: Tempo soporta TLS por listener en su
-# config (server.http_tls_config / grpc_tls_config con cert_file/key_file), pero
-# el chart 3.2.1 no expone montaje de Secret directo — verificar extraVolumes.
-# ACOPLAMIENTO: si Prometheus activa web.tlsConfig, este remoteWriteUrl debe
-# pasar a https:// en el MISMO sync + tls_config.ca_file contra platform-ca —
-# si no, el metrics-generator muere en silencio (service-graphs/span-metrics off).
+  # C2-02: CA de plataforma para el remote write https. extraEnv/extraVolumes
+  # del chart tempo 3.2.1 (NO VERIFICADO en render — si faltan, revisar).
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /platform-ca/ca.crt
+  extraVolumes:
+    - name: platform-ca
+      configMap:
+        name: platform-ca
+  extraVolumeMounts:
+    - name: platform-ca
+      mountPath: /platform-ca
+      readOnly: true
+
+# TLS por endpoint (P2) — Tempo soporta TLS por listener en su config
+# (server.http_tls_config / grpc_tls_config con cert_file/key_file), pero el
+# chart 3.2.1 no expone montaje de Secret directo — queda pendiente.
 persistence:
   enabled: true
   size: 10Gi

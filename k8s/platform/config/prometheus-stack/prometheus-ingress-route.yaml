@@ -1,3 +1,5 @@
+# C2-02: el backend :9090 ahora sirve HTTPS → el gateway origina TLS y lo
+# verifica con la BackendTLSPolicy de prometheus-backend-tls-policy.yaml.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

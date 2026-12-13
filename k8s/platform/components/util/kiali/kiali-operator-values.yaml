@@ -32,11 +32,20 @@ cr:
         limits:
           cpu: 500m         # dentro del max del LimitRange (1600m) y del quota de monitoring
           memory: 512Mi
+      # C2-02: Secret platform-ca-secret (trust-manager, Bundle 2) montado para
+      # verificar el TLS de Prometheus. custom_secrets lo monta por nombre.
+      custom_secrets:
+        - name: platform-ca-secret
+          mount: /platform-ca
     external_services:
       prometheus:
-        # Kiali asume prometheus.istio-system:9090 por defecto: apuntar al Service real
-        # del stack kube-prometheus-stack (releaseName prometheus).
-        url: http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+        # C2-02: Prometheus sirve TLS (:9090) — url https + auth.ca_file a la
+        # CA de plataforma montada arriba (campo auth.ca_file NO VERIFICADO en
+        # Kiali CR 2.35 — si el operador lo ignora, usar use_kiali_token/ca).
+        url: https://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+        auth:
+          type: none
+          ca_file: /platform-ca/sslrootcert.pem
       grafana:
         enabled: false
       tracing:

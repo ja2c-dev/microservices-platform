@@ -1,15 +1,18 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: sonarqube
+  name: config-eso-bootstrap-sync
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "10"
-    platform.dev/stage: component
-    platform.dev/group: devops-tools
+    platform.dev/wave: "n3"
+    platform.dev/stage: config
+    platform.dev/group: security
   annotations:
-    argocd.argoproj.io/sync-wave: "10"
+    # Wave -3: posterior a external-secrets y vault (-6), vault-config-operator (-5)
+    # y a la config de Vault (-4), garantizando que el role de Vault
+    # ya exista antes de que ESO intente autenticarse.
+    argocd.argoproj.io/sync-wave: "-3"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -17,10 +20,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/devops-tools/sonarqube
+    path: k8s/platform/config/external-secrets/bootstrap-sync
   destination:
     server: https://kubernetes.default.svc
-    namespace: devops-tools
+    namespace: security
   syncPolicy:
     automated:
       prune: true
@@ -28,6 +31,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true   # CRDs de ESO aun no registrados
     retry:
       limit: 10
       backoff:

@@ -5,6 +5,17 @@ metadata:
   name: monitoring
   labels:
     part-of: microservices-platform
+    # T-01 — EXCEPCIÓN DOCUMENTADA (2026-12-13): audit+warn sin enforce.
+    # Baseline bloquearía dos piezas legítimas del stack de observabilidad:
+    #  - fluent-bit-collector: hostPath /var/lib/docker/containers (lector de
+    #    logs del nodo; su CNP ya restringe egress a OpenSearch).
+    #  - prometheus-node-exporter: hostNetwork/hostPID por naturaleza.
+    # Si algún día el collector se mueve a un ns `logging` dedicado, este ns
+    # puede subir a enforce: baseline sin excepciones.
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/warn-version: latest
 ---
 # 2. Presupuesto de Recursos (ResourceQuota)
 apiVersion: v1

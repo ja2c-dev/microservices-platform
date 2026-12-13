@@ -1,13 +1,13 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: tempo
+  name: rabbitmq
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
     platform.dev/wave: "06"
     platform.dev/stage: component
-    platform.dev/group: monitoring
+    platform.dev/group: data-services
   annotations:
     argocd.argoproj.io/sync-wave: "06"
   finalizers:
@@ -17,10 +17,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/monitoring/tempo
+    path: k8s/platform/components/data-services/rabbitmq
   destination:
     server: https://kubernetes.default.svc
-    namespace: monitoring
+    namespace: data-services
   syncPolicy:
     automated:
       prune: true
@@ -28,6 +28,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
     retry:
       limit: 10
       backoff:

@@ -1,17 +1,15 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: kiali
+  name: vault
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "09"
+    platform.dev/wave: "n6"
     platform.dev/stage: component
-    platform.dev/group: kiali
+    platform.dev/group: secrets-manager
   annotations:
-    # Wave 0 (slot libre: -7 cert-manager, -6 istio, -5 external-secrets). El prefijo 22
-    # solo ordena el fichero; la wave la fija esta anotación (como 00-cert-manager = -7).
-    argocd.argoproj.io/sync-wave: "09"
+    argocd.argoproj.io/sync-wave: "-6"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -19,10 +17,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/util/kiali
+    path: k8s/platform/components/secrets-manager/vault
   destination:
     server: https://kubernetes.default.svc
-    namespace: kiali-operator
+    namespace: secrets-manager
   syncPolicy:
     automated:
       prune: true
@@ -30,10 +28,3 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true
-    retry:
-      limit: 10
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m

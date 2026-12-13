@@ -20,8 +20,8 @@ spec:
         - ports:
             - port: "15692"
               protocol: TCP
-    # Operador de RabbitMQ: gestión del clúster (F2 dual: HTTPS 15671 + HTTP
-    # 15672). Mismo ns: sin label de namespace en el selector.
+    # Operador de RabbitMQ: gestión del clúster (C2-05: solo HTTPS 15671 —
+    # el listener plano 15672 quedó cerrado con disableNonTLSListeners).
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: rabbitmq-cluster-operator
@@ -29,10 +29,9 @@ spec:
         - ports:
             - port: "15671"
               protocol: TCP
-            - port: "15672"
-              protocol: TCP
-    # istio-ingressgateway: UI de administración (istio-system exento: sin
-    # egress CNP)
+    # istio-ingressgateway: UI de administración HTTPS (istio-system exento:
+    # sin egress CNP). C2-05: solo 15671 — el backend es TLS (BackendTLSPolicy
+    # en rabbitmq-ingress-route.yaml con CA platform-ca).
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
@@ -40,6 +39,4 @@ spec:
       toPorts:
         - ports:
             - port: "15671"
-              protocol: TCP
-            - port: "15672"
               protocol: TCP

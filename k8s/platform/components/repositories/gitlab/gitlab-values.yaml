@@ -38,6 +38,13 @@ global:
   redis:
     host: redis.data-services.svc.cluster.local
     port: 6379
+    # C2-03: rediss con CA de plataforma — el Secret platform-ca-secret
+    # (key sslrootcert.pem) lo materializa trust-manager en repositories.
+    scheme: rediss
+    redisTLS:
+      caFile:
+        secret: platform-ca-secret
+        key: sslrootcert.pem
     auth:
       enabled: true
       secret: gitlab-redis-auth
@@ -104,6 +111,11 @@ prometheus:
 
 redis:
   install: false
+  # C2-03: requerido con scheme rediss — el default del chart asume mTLS
+  # mutuo que ni el standalone ni todos los componentes soportan.
+  tls:
+    enabled: true
+    authClients: false
 
 gitlab-runner:
   install: false

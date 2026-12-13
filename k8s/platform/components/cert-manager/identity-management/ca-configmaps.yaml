@@ -33,13 +33,16 @@ spec:
           operator: In
           values:
             - monitoring      # dashboards/fluent-bit→OpenSearch, tempo→Prometheus, grafana
-            - data-services   # postgres-app-init→pg, redis-insight→redis, futuros amqp
-            - repositories    # gitlab→pg, nexus→pg
+            - data-services   # postgres-app-init→pg, redis-insight→redis, gateway→rabbitmq:15671 (BackendTLSPolicy)
+            - repositories    # gitlab→pg, gitlab→rediss (redisTLS.caFile via Secret, Bundle 2), nexus→pg
             - devops-tools    # sonarqube→pg, jenkins→sonar:9000 (P1)
             - notifications   # futuros clientes SMTP/mailpit
             - microservices   # consumidores amqp/pg futuros
+            - secrets-manager # VCO→Vault https (mount) y caProvider del CSS de ESO
 ---
-# Mismo CA pero como SECRET — GitLab solo acepta Secret en global.psql.ssl.secret.
+# Mismo CA pero como SECRET — los consumidores que solo montan Secrets:
+# GitLab (redisTLS.caFile) y Kiali (deployment.custom_secrets solo admite
+# Secrets/CM por nombre — se usa Secret para no depender del tipo).
 # Nombre distinto (platform-ca-secret) para no colisionar con los Secrets TLS.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
@@ -64,4 +67,5 @@ spec:
         - key: kubernetes.io/metadata.name
           operator: In
           values:
-            - repositories    # gitlab global.psql.ssl.secret
+            - repositories    # gitlab redisTLS.caFile + sslrootcert
+            - monitoring      # kiali → prometheus https (custom_secrets)

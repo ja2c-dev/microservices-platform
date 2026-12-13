@@ -1,15 +1,20 @@
+# Application: redis
+# Wave 06: operador + Redis standalone compartido de data-services, antes de
+# su consumidor GitLab (wave 13).
+# El password viene de Vault vía redis-es.yaml; ArgoCD ya no lo consume (usa su
+# Redis embebido).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: prometheus-stack
+  name: redis
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "08"
+    platform.dev/wave: "06"
     platform.dev/stage: component
-    platform.dev/group: monitoring
+    platform.dev/group: data-services
   annotations:
-    argocd.argoproj.io/sync-wave: "08"
+    argocd.argoproj.io/sync-wave: "06"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -17,10 +22,10 @@ spec:
   source:
     repoURL: https://github.com/jantolino/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/monitoring/prometheus-stack
+    path: k8s/platform/components/data-services/redis
   destination:
     server: https://kubernetes.default.svc
-    namespace: monitoring
+    namespace: data-services
   syncPolicy:
     automated:
       prune: true
@@ -32,6 +37,6 @@ spec:
     retry:
       limit: 10
       backoff:
-        duration: 10s
+        duration: 30s
         factor: 2
-        maxDuration: 3m
+        maxDuration: 5m

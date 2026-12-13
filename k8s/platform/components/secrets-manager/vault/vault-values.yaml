@@ -3,8 +3,49 @@
 global:
   commonLabels:
     part-of: microservices-platform
+  # C2-01: TLS nativo en el listener :8200 (fin del HTTP plano ESO/VCO→Vault).
+  # Efecto del flag (chart 0.35.0): VAULT_ADDR/https en los pods y probes con
+  # scheme https. El Secret vault-tls lo emite cert-manager
+  # (components/cert-manager/identity-management/vault-tls.yaml, wave 2).
+  tlsDisable: false
 
 server:
+  # VAULT_CACERT cubre al probe exec (`vault status` → https://127.0.0.1:8200)
+  # y a cualquier `vault` CLI dentro del pod.
+  extraEnvironmentVars:
+    VAULT_CACERT: /vault/userconfig/vault-tls/ca.crt
+
+  # Montaje del Secret vault-tls (keys tls.crt/tls.key/ca.crt de cert-manager).
+  volumes:
+    - name: vault-tls
+      secret:
+        secretName: vault-tls
+        defaultMode: 420
+  volumeMounts:
+    - name: vault-tls
+      mountPath: /vault/userconfig/vault-tls
+      readOnly: true
+
+  # El bloque config REEMPLAZA el HCL por defecto del chart: conservar ui +
+  # listener + storage (el chart añade service_registration/telemetry aparte).
+  # tls_client_ca_file acepta client certs opcionales; no se exige mTLS
+  # (tls_require_and_verify_client_cert queda fuera a propósito).
+  standalone:
+    config: |
+      ui = true
+
+      listener "tcp" {
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_cert_file = "/vault/userconfig/vault-tls/tls.crt"
+        tls_key_file  = "/vault/userconfig/vault-tls/tls.key"
+        tls_client_ca_file = "/vault/userconfig/vault-tls/ca.crt"
+      }
+
+      storage "file" {
+        path = "/vault/data"
+      }
+
   resources:
     requests:
       cpu: 200m

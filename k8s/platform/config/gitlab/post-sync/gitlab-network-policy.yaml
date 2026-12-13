@@ -43,10 +43,12 @@ spec:
               protocol: TCP
     # 4. Jenkins (controller + agentes efímeros): clone/pipelines CI-CD.
     #    El egress del lado cliente está en config/jenkins/jenkins-network-policy.yaml.
+    #    C1-02 corregido: matchLabels + matchExpressions en UN solo selector
+    #    (AND) — dos entradas separadas eran OR y amplían el alcance.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: devops-tools
-        - matchExpressions:
+          matchExpressions:
             - key: app.kubernetes.io/name
               operator: In
               values:

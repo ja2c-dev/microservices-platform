@@ -50,12 +50,13 @@ cluster:
   postgresql:
     parameters:
       max_connections: "200"
-    # F2 dual: hostssl obliga TLS a los clientes de apps; el `host` plano de CNPG
-    # sigue activo hasta F4 (entradas propias van antes de las defaults y
-    # gobiernan por orden). F4: añadir `hostnossl all all all reject` para
-    # cerrar el plano.
+    # F4 (C2-04): hostssl obliga TLS a los clientes de apps y la línea
+    # hostnossl...reject cierra el plano — las entradas internas de CNPG
+    # (replicación/instance) van primero y gobiernan por orden, no se tocan.
+    # Clientes verificados: GitLab verify-full (PGSSLMODE), pgadmin/sonar via CA.
     pg_hba:
       - "hostssl all all all scram-sha-256"
+      - "hostnossl all all all reject"
 
   monitoring:
     enabled: true

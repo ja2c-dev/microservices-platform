@@ -5,3 +5,4 @@ resources:
   - vault-service-monitor.yaml
   - vault-network-policy.yaml
   - vault-ingress-route.yaml
+  - vault-backend-tls-policy.yaml

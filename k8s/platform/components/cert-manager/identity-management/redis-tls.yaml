@@ -1,0 +1,35 @@
+# Cert TLS del Redis standalone (:6379) — C2-03: el CR lo referencia con
+# TLS.secret.secretName en redis-standalone-values.yaml. Clientes: GitLab
+# (global.redis.scheme rediss + redisTLS.caFile) y redis-insight (rediss://
+# en su config persistida — se pierde al reiniciar, emptyDir a propósito).
+# SANs: Service "redis" + headless "redis-headless" del ot-operator.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: redis-tls
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: redis-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: redis.data-services.svc.cluster.local
+  dnsNames:
+    - redis
+    - redis.data-services
+    - redis.data-services.svc
+    - redis.data-services.svc.cluster.local
+    - redis-headless
+    - redis-headless.data-services
+    - redis-headless.data-services.svc
+    - redis-headless.data-services.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

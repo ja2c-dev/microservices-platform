@@ -26,6 +26,3 @@ spec:
         - ports:
             - port: "9402"
               protocol: TCP
-# Compatibilidad ambient (probes/webhook/apiserver vía ztunnel + egress
-# capturado): config/ambient-enrollment/cert-manager-network-policy-requerid-
-# from-enrollment.yaml — incluye trust-manager.

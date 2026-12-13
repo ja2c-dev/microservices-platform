@@ -236,11 +236,6 @@ spec:
         - ports:
             - port: "10250"
               protocol: TCP
-    # Egress capturado al ztunnel bajo ambient (scrapes a endpoints enrollados
-    # y apiserver): config/ambient-enrollment/prometheus-stack-network-policy-
-    # requerid-from-enrollment.yaml
-    # DNS: lo concede la CCNP dns-allowlist-clusterwide (L7); una regla L4 aquí lo anularía
-    # Pendiente: redis-insight y pgadmin no exponen /metrics hoy (redis sí: 9121 arriba)
 ---
 # Alertmanager: recibe alertas de Prometheus, sirve su UI (istio-ingressgateway) y el datasource de
 # Grafana; envía correo a Mailpit (SMTP, puerto del POD 1025: el Service expone 25).
@@ -330,6 +325,3 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
-  # Compatibilidad ambient (gateway/probes y egress capturado — también para
-  # alertmanager, prometheus, operator, kube-state-metrics y admission-jobs):
-  # config/ambient-enrollment/prometheus-stack-network-policy-requerid-from-enrollment.yaml

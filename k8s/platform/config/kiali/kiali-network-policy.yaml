@@ -24,8 +24,6 @@ spec:
         - ports:
             - port: "20001"
               protocol: TCP
-    # Gateway y probes del kubelet bajo captura ambient:
-    # config/ambient-enrollment/kiali-network-policy-requerid-from-enrollment.yaml
   egress:
     # Métricas del mesh (istio_requests_total etc.)
     - toEndpoints:

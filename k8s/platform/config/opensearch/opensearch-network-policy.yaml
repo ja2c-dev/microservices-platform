@@ -34,8 +34,6 @@ spec:
         - ports:
             - port: "9200"
               protocol: TCP
-    # Peers del cluster (9300), probes y egress capturado bajo ambient:
-    # config/ambient-enrollment/opensearch-network-policy-requerid-from-enrollment.yaml
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -68,5 +66,3 @@ spec:
         - ports:
             - port: "5601"
               protocol: TCP
-    # Probes y egress a OpenSearch bajo captura ambient: ver referencia en el
-    # primer documento de este archivo (config/ambient-enrollment/).

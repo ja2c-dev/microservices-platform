@@ -1,4 +1,4 @@
-# Excepciones estructurales del dataplane Istio ambient — CCNP aditiva clusterwide.
+# Reglas base del dataplane Istio ambient — CCNP aditiva clusterwide.
 #
 # Cubre los dos flujos que ninguna CNP per-workload puede expresar por ser maquinaria
 # del propio mesh (verificados con `cilium monitor --type drop` 2026-12-12):
@@ -20,7 +20,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
-  name: ambient-dataplane-exceptions
+  name: ambient-dataplane-baseline
   labels:
     part-of: microservices-platform
   annotations:

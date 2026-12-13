@@ -28,6 +28,3 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Scrape (8080) y probes (9090) bajo captura ambient — junto con el
-    # egress capturado de este pod y de los scan-jobs:
-    # config/ambient-enrollment/trivy-network-policy-requerid-from-enrollment.yaml

@@ -43,6 +43,3 @@ spec:
               protocol: TCP
             - port: "15672"
               protocol: TCP
-    # Consumidores AMQP, probes, scrape, gestión del operador y peers bajo
-    # captura ambient: config/ambient-enrollment/rabbitmq-network-policy-
-    # requerid-from-enrollment.yaml (incluye el egress del operador).

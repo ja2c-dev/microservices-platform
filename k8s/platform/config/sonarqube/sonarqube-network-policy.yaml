@@ -47,8 +47,6 @@ spec:
         - ports:
             - port: "9000"
               protocol: TCP
-    # Gateway, prometheus, scanner jenkins y probes del kubelet bajo captura
-    # ambient: config/ambient-enrollment/sonarqube-network-policy-requerid-from-enrollment.yaml
   egress:
     # Webhooks de quality gate hacia Jenkins (mismo ns)
     - toEndpoints:

@@ -11,28 +11,28 @@ labels:
     includeSelectors: false
 
 # Orden dentro de la Application (argocd.argoproj.io/sync-wave por recurso):
-#  -1 → las CNP *-requerid-from-enrollment aterrizan ANTES de los labels.
+#  -1 → las CNP *-required-from-enrollment aterrizan ANTES de los labels.
 #   0 → namespaces-add-ambient-labels.yaml (activa la captura).
 resources:
-  - ambient-dataplane-exceptions-ccnp.yaml
-  - cert-manager-network-policy-requerid-from-enrollment.yaml
-  - external-secrets-network-policy-requerid-from-enrollment.yaml
-  - fluent-bit-collector-network-policy-requerid-from-enrollment.yaml
-  - gitlab-network-policy-requerid-from-enrollment.yaml
-  - headlamp-network-policy-requerid-from-enrollment.yaml
-  - jenkins-network-policy-requerid-from-enrollment.yaml
-  - kiali-network-policy-requerid-from-enrollment.yaml
-  - mailpit-network-policy-requerid-from-enrollment.yaml
-  - nexus-network-policy-requerid-from-enrollment.yaml
-  - opensearch-network-policy-requerid-from-enrollment.yaml
-  - postgres-network-policy-requerid-from-enrollment.yaml
-  - prometheus-stack-network-policy-requerid-from-enrollment.yaml
-  - rabbitmq-network-policy-requerid-from-enrollment.yaml
-  - redis-network-policy-requerid-from-enrollment.yaml
-  - redis-insight-network-policy-requerid-from-enrollment.yaml
-  - sonarqube-network-policy-requerid-from-enrollment.yaml
-  - tempo-network-policy-requerid-from-enrollment.yaml
-  - trivy-network-policy-requerid-from-enrollment.yaml
-  - vault-network-policy-requerid-from-enrollment.yaml
-  - vault-config-operator-network-policy-requerid-from-enrollment.yaml
+  - ambient-dataplane-baseline-ccnp.yaml
+  - cert-manager-network-policy-required-from-enrollment.yaml
+  - external-secrets-network-policy-required-from-enrollment.yaml
+  - fluent-bit-collector-network-policy-required-from-enrollment.yaml
+  - gitlab-network-policy-required-from-enrollment.yaml
+  - headlamp-network-policy-required-from-enrollment.yaml
+  - jenkins-network-policy-required-from-enrollment.yaml
+  - kiali-network-policy-required-from-enrollment.yaml
+  - mailpit-network-policy-required-from-enrollment.yaml
+  - nexus-network-policy-required-from-enrollment.yaml
+  - opensearch-network-policy-required-from-enrollment.yaml
+  - postgres-network-policy-required-from-enrollment.yaml
+  - prometheus-stack-network-policy-required-from-enrollment.yaml
+  - rabbitmq-network-policy-required-from-enrollment.yaml
+  - redis-network-policy-required-from-enrollment.yaml
+  - redis-insight-network-policy-required-from-enrollment.yaml
+  - sonarqube-network-policy-required-from-enrollment.yaml
+  - tempo-network-policy-required-from-enrollment.yaml
+  - trivy-network-policy-required-from-enrollment.yaml
+  - vault-network-policy-required-from-enrollment.yaml
+  - vault-config-operator-network-policy-required-from-enrollment.yaml
   - namespaces-add-ambient-labels.yaml

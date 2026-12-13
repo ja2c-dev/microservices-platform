@@ -1,8 +1,5 @@
 # Config post-deploy del Vault Config Operator: scrape de Prometheus a
 # métricas (8443, kube-rbac-proxy). Compatibilidad ambient (webhooks
-# apiserver 9443, probes 8081, egress capturado) en
-# config/ambient-enrollment/vault-config-operator-network-policy-requerid-
-# from-enrollment.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

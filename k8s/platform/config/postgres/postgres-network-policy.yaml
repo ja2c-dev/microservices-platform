@@ -1,7 +1,7 @@
 # Scrape de Prometheus -> exporter CNPG (post-deploy).
 # La compatibilidad ambient del componente postgres (instancias, operador
 # CNPG, job app-init y pgAdmin) vive en
-# config/ambient-enrollment/postgres-network-policy-requerid-from-enrollment.yaml
+# config/ambient-enrollment/postgres-network-policy-required-from-enrollment.yaml
 # (wave -1, antes que los labels de Namespace).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

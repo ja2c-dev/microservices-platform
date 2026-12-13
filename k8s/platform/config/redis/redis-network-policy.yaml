@@ -25,6 +25,3 @@ spec:
         - ports:
             - port: "9121"
               protocol: TCP
-    # Consumidores (gitlab, redis-insight, operador) y probes del kubelet
-    # bajo captura ambient (incluye el egress del Redis Operator):
-    # config/ambient-enrollment/redis-network-policy-requerid-from-enrollment.yaml

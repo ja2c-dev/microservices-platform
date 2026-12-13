@@ -21,5 +21,3 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Gateway, probes del kubelet y egress a redis:6379 bajo captura ambient:
-    # config/ambient-enrollment/redis-insight-network-policy-requerid-from-enrollment.yaml

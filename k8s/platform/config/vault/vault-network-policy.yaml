@@ -30,6 +30,3 @@ spec:
         - ports:
             - port: "8200"
               protocol: TCP
-# Compatibilidad ambient (ESO/VCO/probes vía ztunnel, egress capturado y el
-# doc del agent-injector): config/ambient-enrollment/vault-network-policy-
-# requerid-from-enrollment.yaml

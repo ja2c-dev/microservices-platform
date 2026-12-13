@@ -70,9 +70,6 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Compatibilidad ambient (gateway, prometheus, agentes JNLP, webhooks y
-    # probes vía ztunnel): config/ambient-enrollment/jenkins-network-policy-
-    # requerid-from-enrollment.yaml
   egress:
     # 1. GitLab (clone de código + notificaciones de estado)
     - toEndpoints:

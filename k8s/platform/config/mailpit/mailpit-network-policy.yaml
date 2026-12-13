@@ -52,6 +52,3 @@ spec:
         - ports:
             - port: "1025"
               protocol: TCP
-    # Gateway, prometheus, consumidores SMTP y probes del kubelet bajo
-    # captura ambient (también el egress TCP):
-    # config/ambient-enrollment/mailpit-network-policy-requerid-from-enrollment.yaml

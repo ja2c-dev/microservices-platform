@@ -28,8 +28,6 @@ spec:
         - ports:
             - port: "3200"
               protocol: TCP
-    # Grafana, prometheus y probes del kubelet bajo captura ambient:
-    # config/ambient-enrollment/tempo-network-policy-requerid-from-enrollment.yaml
   egress:
     # Metrics-generator: remote write hacia Prometheus
     - toEndpoints:

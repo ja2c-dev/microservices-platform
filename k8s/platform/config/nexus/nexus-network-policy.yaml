@@ -46,8 +46,6 @@ spec:
         - ports:
             - port: "8081"
               protocol: TCP
-    # Gateway, jenkins, prometheus y probes del kubelet bajo captura ambient:
-    # config/ambient-enrollment/nexus-network-policy-requerid-from-enrollment.yaml
   egress:
     # DNS L7: resolución de los upstreams de proxy repos de runtime.
     # Repite **.cluster.local para no anular el filtro L7 de la

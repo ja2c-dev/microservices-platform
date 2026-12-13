@@ -35,5 +35,3 @@ spec:
         - ports:
             - port: "4466"
               protocol: TCP
-    # Scrape y probes del kubelet bajo captura ambient (también el egress al
-    # API server): config/ambient-enrollment/headlamp-network-policy-requerid-from-enrollment.yaml

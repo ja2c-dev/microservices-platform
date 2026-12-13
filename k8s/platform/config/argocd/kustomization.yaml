@@ -4,5 +4,4 @@ kind: Kustomization
 resources:
   - argocd-service-monitor.yaml
   - argocd-ingress-route.yaml
-  - argocd-destination-rule.yaml
   - argocd-network-policy.yaml

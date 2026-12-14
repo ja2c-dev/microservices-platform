@@ -14,7 +14,11 @@ metadata:
 data:
   nginx.conf: |
     pid /tmp/nginx.pid;
-    worker_processes auto;
+    # 2 y no `auto`: auto escala a los cores del NODO pero el cgroup limita a
+    # ~200m → N workers peleando por la misma rodaja de CPU y ni el return 200
+    # local de /api/health/ respondía dentro del timeout del probe (flap de
+    # endpoints bajo el burst de assets de RI). 2 workers multiplexan todo.
+    worker_processes 2;
     events { worker_connections 256; }
     http {
       client_body_temp_path /tmp/client_temp;
@@ -112,12 +116,15 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # cpu limit 200m: con 50m el proxy quedaba starved durante el burst
+          # de assets (kubelet probe /api/health/ → context deadline → endpoint
+          # flapping → 503 en el gateway, sin que el contenedor llegara a morir).
           resources:
             requests:
               cpu: 20m
               memory: 64Mi
             limits:
-              cpu: 50m
+              cpu: 200m
               memory: 64Mi
           volumeMounts:
             - name: nginx-conf

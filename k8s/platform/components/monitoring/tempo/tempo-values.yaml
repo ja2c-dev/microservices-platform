@@ -36,19 +36,24 @@ tempo:
           - service-graphs
           - span-metrics
 
-  # C2-02: CA de plataforma para el remote write https. extraEnv/extraVolumes
-  # del chart tempo 3.2.1 (NO VERIFICADO en render — si faltan, revisar).
+  # C2-02: CA de plataforma para el remote write https. Paths VERIFICADOS
+  # contra templates/statefulset.yaml del chart 3.2.1: env y volumeMounts
+  # leen .Values.tempo.* — pero volumes lee .Values.extraVolumes a RAÍZ
+  # (por eso ese bloque vive fuera de tempo: mount sin volume = SyncError).
   extraEnv:
     - name: SSL_CERT_FILE
       value: /platform-ca/ca.crt
-  extraVolumes:
-    - name: platform-ca
-      configMap:
-        name: platform-ca
   extraVolumeMounts:
     - name: platform-ca
       mountPath: /platform-ca
       readOnly: true
+
+# RAÍZ, no bajo tempo: el template hace `toYaml .Values.extraVolumes` para
+# spec.volumes. Bajo tempo: el chart lo ignora y el mount queda huérfano.
+extraVolumes:
+  - name: platform-ca
+    configMap:
+      name: platform-ca
 
 # TLS por endpoint (P2) — Tempo soporta TLS por listener en su config
 # (server.http_tls_config / grpc_tls_config con cert_file/key_file), pero el

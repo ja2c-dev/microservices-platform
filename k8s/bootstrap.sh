@@ -106,13 +106,26 @@ vault_status_code() {
 
 wait_for_vault_pod() {
     log_info "Esperando a que ArgoCD despliegue $VAULT_POD (puede tardar varios minutos)..."
-    local timeout=900
+    local timeout=${VAULT_POD_TIMEOUT:-900}
     local elapsed=0
-    until [ "$(kubectl get pod "$VAULT_POD" -n "$NAMESPACE_VAULT" -o jsonpath='{.status.phase}' 2>/dev/null)" == "Running" ]; do
+    # vault-0 monta el secret vault-tls que emite cert-manager: si la cadena
+    # Certificate->Secret va lenta (webhook de cert-manager aún sin servir), el pod
+    # queda en FailedMount. Se espera ambas condiciones en el mismo presupuesto.
+    until kubectl get secret vault-tls -n "$NAMESPACE_VAULT" &>/dev/null \
+        && [ "$(kubectl get pod "$VAULT_POD" -n "$NAMESPACE_VAULT" -o jsonpath='{.status.phase}' 2>/dev/null)" == "Running" ]; do
         if [ $elapsed -ge $timeout ]; then
-            log_error "$VAULT_POD no llegó a Running en ${timeout}s."
+            log_error "$VAULT_POD no llegó a Running en ${timeout}s (VAULT_POD_TIMEOUT lo amplía)."
+            kubectl get pod "$VAULT_POD" -n "$NAMESPACE_VAULT" 2>/dev/null || true
+            kubectl get certificate -A 2>/dev/null | grep -i vault || true
             kubectl get applications -n "$NAMESPACE_ARGOCD" 2>/dev/null || true
             exit 1
+        fi
+        if [ $((elapsed % 60)) -eq 0 ] && [ $elapsed -gt 0 ]; then
+            if ! kubectl get secret vault-tls -n "$NAMESPACE_VAULT" &>/dev/null; then
+                log_info "Aún no existe el secret vault-tls: cert-manager sigue emitiendo el Certificate."
+            else
+                log_info "$VAULT_POD: $(kubectl get pod "$VAULT_POD" -n "$NAMESPACE_VAULT" -o jsonpath='{.status.phase}' 2>/dev/null || echo 'todavía no existe')"
+            fi
         fi
         sleep 5
         elapsed=$((elapsed + 5))

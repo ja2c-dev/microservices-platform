@@ -14,6 +14,10 @@ metadata:
     pod-security.kubernetes.io/warn-version: latest
 ---
 # 2. Presupuesto de Recursos (ResourceQuota)
+# Dimensionado con margen para el Job transitorio argocd-redis-secret-init
+# (helm hook del chart, se recrea en cada upgrade y necesita los defaults del
+# LimitRange: 250m/256Mi limit, 50m/64Mi request). Sin ese margen, un
+# helm upgrade con los pods ya desplegados queda bloqueado por quota.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -21,11 +25,11 @@ metadata:
   namespace: argocd
 spec:
   hard:
-    requests.cpu: "600m"
-    requests.memory: "1536Mi"
+    requests.cpu: "700m"
+    requests.memory: "1664Mi"
 
-    limits.cpu: "1500m"
-    limits.memory: "3Gi"
+    limits.cpu: "1800m"
+    limits.memory: "3584Mi"
 
     pods: "10"
 ---

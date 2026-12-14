@@ -1,0 +1,26 @@
+# Credencial basicAuth de Redis Insight. La contraseña se siembra en Vault (bootstrap.sh) y el
+# Secret redis-insight-secrets se obtiene de ahí: kubectl get secret redis-insight-secrets -n data-services -o jsonpath='{.data.password}' | base64 -d
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: redis-insight-secrets
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: redis-insight-secrets
+    creationPolicy: Owner
+    template:
+      data:
+        users: '{{ htpasswd "admin" .password "bcrypt" }}'
+        password: '{{ .password }}'
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/tools/redis-insight
+        property: password

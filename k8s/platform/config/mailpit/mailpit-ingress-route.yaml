@@ -14,5 +14,6 @@ spec:
     - mailpit.dev.lab
   rules:
     - backendRefs:
-        - name: mailpit-http
-          port: 8025
+        # UI al sidecar nginx basic-auth del pod de Mailpit (8080)
+        - name: mailpit-auth
+          port: 8080

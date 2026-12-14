@@ -5,3 +5,4 @@ resources:
   - kiali-network-policy.yaml
   - kiali-ingress-route.yaml
   - kiali-cabundle.yaml
+  - kiali-ui-user.yaml

@@ -16,7 +16,9 @@ cr:
   namespace: monitoring
   spec:
     auth:
-      strategy: anonymous   # acceso humano vía gateway *.dev.lab; sin SSO en la plataforma
+      # T8: anonymous prohibido. Sin IdP/SSO en la plataforma → token de ServiceAccount
+      # (kubectl -n monitoring create token kiali-ui-user; ver config/kiali/kiali-ui-user.yaml)
+      strategy: token
     # Control plane de Istio. NO VERIFICADO el nombre exacto del campo en esta versión.
     istio_namespace: istio-system
     deployment:

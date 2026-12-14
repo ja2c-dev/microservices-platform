@@ -12,6 +12,14 @@ labels:
 resources:
   - grafana-es.yaml
   - prometheus-stack-network-policy.yaml
+  # Basic-auth por UI: sidecar en el pod (values) + ConfigMap nginx +
+  # ExternalSecret de la credencial + Service del puerto del sidecar.
+  - prometheus-auth-config-map.yaml
+  - prometheus-auth-es.yaml
+  - prometheus-auth-service.yaml
+  - alertmanager-auth-config-map.yaml
+  - alertmanager-auth-es.yaml
+  - alertmanager-auth-service.yaml
 
 helmCharts:
   - name: kube-prometheus-stack

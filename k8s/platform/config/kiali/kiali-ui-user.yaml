@@ -1,0 +1,29 @@
+# Acceso humano a Kiali con auth.strategy=token (T8): Kiali pide un token de
+# ServiceAccount y consulta la API de Kubernetes con los permisos de ESE token.
+# Token efímero (nada se guarda en Git ni en Secrets):
+#   kubectl -n monitoring create token kiali-ui-user --duration=8h
+# ClusterRole `view` (built-in, solo lectura): no cubre los CRs de Istio, por lo
+# que la UI mostrará menos configuración Istio — NO VERIFICADO si el operador
+# crea un ClusterRole `kiali-viewer`; si existe, es el sustituto natural.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kiali-ui-user
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kiali-ui-user-view
+  labels:
+    part-of: microservices-platform
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: kiali-ui-user
+    namespace: monitoring

@@ -74,28 +74,29 @@ Mapa de pilares zero-trust contra el estado real del snapshot:
 | Pilar ZT | Estado hoy | Qué falta |
 |---|---|---|
 | **1. Identidad verificable (workload + humano)** | Workload: mTLS L4 con identidad por pod en 11 namespaces (PERMISSIVE, sin enforcement). Humano: logins propios en 13 de 16 UIs | AuthorizationPolicy (L7), PeerAuthentication selectivo a futuro, autenticación para Prometheus/Alertmanager/Mailpit/Kiali, decisión SSO Argo CD |
-| **2. Cifrado en tránsito** | L4 mTLS cubierto por ambient. Aplicación: OpenSearch completo; PG/RabbitMQ en F2/F3; 1 flujo ALTO en claro (ESO/VCO→Vault) y 3 flips documentados sin ejecutar; 1 flujo de UI plano (argocd) | C2-01 a C2-07 completos. Regla: el mesh cifra el cable; el zero-trust exige que la **aplicación** también cifre lo que transporta credenciales/datos |
-| **3. Least privilege (red + permisos + admisión)** | Red: allowlist por identidad + FQDN egress (degradada a puerto para tráfico meshed — C1-01/C3-01). Admisión: **sin PSA**. RBAC: auditado por Trivy pero sin hardening declarado | PSA baseline (con excepción logging), autorización L7 que restaure la identidad que HBONE enmascara, afilado C1-03 |
+| **2. Cifrado en tránsito** | L4 mTLS cubierto por ambient. Aplicación: OpenSearch, PG, RabbitMQ, Redis, Prometheus y Vault con TLS nativo verificado; ESO/VCO→Vault ya por HTTPS + CA de plataforma (C2-01 CERRADO). 1 flujo de UI plano (argocd — ADR pendiente) | Restos: C2-06 (Mailpit STARTTLS, opcional) y C2-07 (ADR argocd). Regla: el mesh cifra el cable; el zero-trust exige que la **aplicación** también cifre lo que transporta credenciales/datos — hoy cumplido en todos los flujos de credenciales/datos |
+| **3. Least privilege (red + permisos + admisión)** | Red: allowlist por identidad + FQDN egress (degradada a puerto para tráfico meshed — C1-01/C3-01). Admisión: PSA baseline en los 12 ns (CERRADO; monitoring con excepción audit/warn documentada para fluent-bit). RBAC: auditado por Trivy pero sin hardening declarado | Autorización L7 que restaure la identidad que HBONE enmascara, afilado C1-03 |
 | **4. Monitoreo y auditoría continua** | Trivy (config + RBAC + CIS/NSA), Prometheus con métricas del mesh incl. `istio_tcp_*` L4. **Hubble deshabilitado por decisión de proyecto** (`bootstrap/01-cilium/cilium-values.yaml:22-24`) | Flow-visibility (revisar la decisión Hubble o alternativa), alertas específicas de seguridad (picos de DROP, expiración de certificados) |
 | **5. Minimizar radio de impacto** | Default-deny + quotas + LimitRange; clúster single-node | PSA como barrera de admisión; multi-nodo obligará a revisar C2-07 y C3-02 |
 
-**La brecha que define el camino (síntesis):** la plataforma resolvió el "cifrar y capturar" (L4) pero aún no el "autorizar y verificar identidad en L7". Dos consecuencias prácticas: (a) el flujo de credenciales ESO/VCO→Vault depende 100% del mesh sin TLS de aplicación (C2-01), y (b) la allowlist por identidad de Cilium queda degradada a puerto para el tráfico que viaja por HBONE (C1-01), sin política L7 que la sustituya (C3-01). Mientras esas dos no cierren, el modelo es "zero-trust de transporte", no zero-trust completo.
+**La brecha que define el camino (síntesis, actualizada 14-12-2026):** la plataforma ya resolvió "cifrar" en L4 **y en aplicación** (C2-01 cerrado: ESO/VCO→Vault ahora va por HTTPS nativo con CA de plataforma). La brecha que queda es "autorizar y verificar identidad en L7": la allowlist por identidad de Cilium sigue degradada a puerto para el tráfico que viaja por HBONE (C1-01), sin política L7 que la sustituya (C3-01). Junto a ella, la superficie de UIs sin autenticación en el edge (T-02/T-03). Mientras C3-01 no cierre, el modelo es "zero-trust de transporte y datos", aún sin autorización de aplicación.
 
 ---
 
 ## PARTE III — Tareas pendientes (checklist priorizada)
 
-### P0 — Credenciales y barrera de admisión (materia alta, ejecutar ya)
+### P0 — Credenciales y barrera de admisión (materia alta) — **CERRADO 13-14/12/2026**
 
-- [ ] **T1 (C2-01)** — Decidir y ejecutar el TLS del flujo de credenciales ESO/VCO→Vault. Opción A: TLS nativo de Vault (`listener tls` + cert `vault-tls` de la PKI interna + `caBundle` en el ClusterSecretStore y el VCO). Opción B: ADR formal "mesh-dependence accepted" con riesgo firmado. **Criterio de aceptación:** `rg "http://vault" platform/` devuelve 0 resultados activos, o existe `docs/adr/` con la aceptación documentada.
-- [ ] **T2 (T-01)** — PSA `enforce: baseline` en los 12 namespaces de plataforma (labels en los manifests de foundation) + tratamiento del namespace de logging (fluent-bit necesita hostPath): excepción documentada o modo `audit` con control compensatorio (su CNP ya restringe egress a OpenSearch). **Criterio:** `kubectl get ns -L pod-security.kubernetes.io/enforce` muestra baseline en los 12; fluent-bit sigue entregando logs.
+- [x] **T1 (C2-01)** — **CERRADO**: TLS nativo de Vault implementado. Evidencia: `components/cert-manager/identity-management/vault-tls.yaml` (Certificate `vault-tls`, platform-ca-issuer); `vault-values.yaml` con listener TLS; `external-secrets-and-vault-css.yaml` y VCO values apuntan a `https://vault...` con CA de plataforma. `rg "http://vault" platform/` → 0 resultados activos (solo README histórico).
+- [x] **T2 (T-01)** — **CERRADO**: labels `pod-security.kubernetes.io/*` presentes en los 12 manifests de `bootstrap/00-foundation/namespaces/` (enforce: baseline); `monitoring` con el tratamiento de excepción documentado para el hostPath de fluent-bit.
 
-### P1 — Cerrar los flips ya documentados (el repo ya describe el cómo)
+### P1 — Cerrar los flips ya documentados — **CERRADO 13-14/12/2026**
 
-- [ ] **T3 (C2-02)** — Cablear `prometheus-server-tls` en UN solo sync (los 3 ajustes de `prometheus-stack-values.yaml:44-48`). **Criterio:** `curl -k https://prometheus...:9090` responde y el HTTP plano ya no sirve.
-- [ ] **T4 (C2-03)** — Crear `Certificate redis-tls` en `components/cert-manager/identity-management/` + `TLS.secret.secretName: redis-tls` en el CR + clientes (GitLab) con CA. **Criterio:** `redis-cli --tls` desde GitLab funciona; conexiones sin TLS rechazadas.
-- [ ] **T5 (C2-04)** — Añadir `hostnossl all all all reject` (F4) en `postgresql-values.yaml` tras verificar que todos los clientes usan TLS (GitLab ya `verify-full`). **Criterio:** conexión `sslmode=disable` rechazada.
-- [ ] **T6 (C2-05)** — Descomentar `disableNonTLSListeners: true` en `rabbitmq-cluster.yaml:16` y retirar 5672/15672 de las CNP de components/config/enrollment (C1-04 en el mismo cambio). **Criterio:** `5672` cerrado; AMQPS 5671 y HTTPS 15671 operativos.
+- [x] **T3 (C2-02)** — **CERRADO**: `prometheus-server-tls` cableado; `:9090` solo HTTPS. Verificado en vivo: self-scrape HTTPS, Tempo remote-write, Grafana datasource y Kiali→Prometheus con verificación estricta (`kiali-cabundle` + `additional-ca-bundle.pem`, `config/kiali/`). Fixes operativos asociados: quota data-services 2800m→3400m, `tempo-values.yaml` (extraVolumes a raíz — SyncError), Readiness flap de Redis Insight (CPU starvation nginx).
+- [x] **T4 (C2-03)** — **CERRADO**: `Certificate redis-tls` + listeners TLS; clientes con CA: GitLab (`global.redis` TLS), Redis Insight (`rediss://`).
+- [x] **T5 (C2-04)** — **CERRADO**: `hostnossl all all all reject` presente en `postgresql-values.yaml:59` (tras `hostssl all all all scram-sha-256`).
+- [x] **T6 (C2-05)** — **CERRADO**: `disableNonTLSListeners: true` activo en `rabbitmq-cluster.yaml:16`; solo AMQPS :5671 + mgmt HTTPS :15671; CNPs ajustadas.
+- [x] **T-extra (C1-02)** — **CERRADO**: `config/gitlab/post-sync/gitlab-network-policy.yaml:48-56` ya une `matchLabels`+`matchExpressions` en UN selector (AND): solo jenkins/jenkins-agent de devops-tools → webservice:8080.
 
 ### P2 — Identidad humana y acceso a las UIs
 
@@ -115,9 +116,9 @@ Mapa de pilares zero-trust contra el estado real del snapshot:
 ### Verificaciones runtime pendientes (capítulo 1.4)
 
 - [ ] **V1** — Logs de ztunnel: confirmar HBONE gateway→backends (C3-02).
-- [ ] **V2** — Kiali: estrategia de autenticación efectiva en el clúster.
+- [x] **V2** — Kiali: `auth.strategy: anonymous` confirmado en vivo (14-12). Alimenta T8: el CR debe entrar al repo con token/u openidconnect.
 - [ ] **V3** — Rotación de los 6 Certificate (renewBefore) sin reinicio.
-- [ ] **V4** — Verdicts Cilium: ESO→Vault:8200 y prometheus→targets en ALLOWED post-enrollment.
+- [~] **V4** — Parcial: ESO→Vault operativo vía HTTPS (ExternalSecrets Ready ⇒ verdict ALLOWED implícito); falta `cilium monitor`/`targets?state=down` formal para prometheus→targets.
 
 ---
 

@@ -1,0 +1,19 @@
+# Service del sidecar basic-auth de Mailpit. El Service del chart
+# (mailpit-http:8025) expone la app; este expone el puerto del sidecar
+# nginx (8080) del MISMO pod para el HTTPRoute.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit-auth
+  namespace: notifications
+  labels:
+    app.kubernetes.io/name: mailpit-auth
+    part-of: microservices-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mailpit
+  ports:
+    - name: http
+      port: 8080
+      targetPort: auth

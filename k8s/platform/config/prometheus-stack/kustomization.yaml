@@ -4,7 +4,6 @@ kind: Kustomization
 resources:
   - grafana-ingress-route.yaml
   - prometheus-ingress-route.yaml
-  - prometheus-backend-tls-policy.yaml
   - prometheus-scrape-network-policy.yaml
   - alertmanager-config-mailpit.yaml
   - alert-manager-ingress-route.yaml

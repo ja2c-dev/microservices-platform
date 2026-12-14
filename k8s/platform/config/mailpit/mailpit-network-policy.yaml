@@ -16,14 +16,15 @@ spec:
     matchLabels:
       app.kubernetes.io/name: mailpit
   ingress:
-    # istio-ingressgateway: UI web de Mailpit (puerto del pod 8025)
+    # istio-ingressgateway: UI web de Mailpit vía el sidecar nginx basic-auth
+    # del propio pod (8080)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
-            - port: "8025"
+            - port: "8080"
               protocol: TCP
     # Prometheus: scrape de /metrics (mismo puerto UI, MP_ENABLE_PROMETHEUS=true
     # en values; ServiceMonitor en este kustomization)

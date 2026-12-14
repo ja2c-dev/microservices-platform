@@ -16,7 +16,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: prometheus
   ingress:
-    # Probes del kubelet (9090) y cualquier consumidor UI vía ztunnel.
+    # Probes del kubelet (9090) y cualquier consumidor UI vía ztunnel. 9080 =
+    # sidecar nginx basic-auth del propio pod (UI detrás del gateway).
     - fromEntities:
         - host
         - remote-node
@@ -24,11 +25,15 @@ spec:
         - ports:
             - port: "9090"
               protocol: TCP
+            - port: "9080"
+              protocol: TCP
     - fromCIDR:
         - 169.254.0.0/16
       toPorts:
         - ports:
             - port: "9090"
+              protocol: TCP
+            - port: "9080"
               protocol: TCP
   egress:
     # Todo egress del pod enrollado sale capturado al ztunnel local (cubre
@@ -57,7 +62,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: alertmanager
   ingress:
-    # Prometheus, Grafana, gateway y probes del kubelet vía ztunnel.
+    # Prometheus, Grafana, gateway y probes del kubelet vía ztunnel. 9080 =
+    # sidecar nginx basic-auth del propio pod (UI detrás del gateway).
     - fromEntities:
         - host
         - remote-node
@@ -65,11 +71,15 @@ spec:
         - ports:
             - port: "9093"
               protocol: TCP
+            - port: "9080"
+              protocol: TCP
     - fromCIDR:
         - 169.254.0.0/16
       toPorts:
         - ports:
             - port: "9093"
+              protocol: TCP
+            - port: "9080"
               protocol: TCP
   egress:
     # Entrega a Mailpit y demás egress capturado al ztunnel local.

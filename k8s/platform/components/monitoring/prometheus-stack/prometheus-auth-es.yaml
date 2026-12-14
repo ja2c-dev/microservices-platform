@@ -1,10 +1,11 @@
-# Credencial basicAuth de Redis Insight. La contraseña se siembra en Vault (bootstrap.sh) y el
-# Secret redis-insight-auth se obtiene de ahí: kubectl get secret redis-insight-auth -n data-services -o jsonpath='{.data.password}' | base64 -d
+# Credencial basicAuth INDEPENDIENTE de la UI de Prometheus. La contraseña se siembra
+# en Vault (bootstrap.sh) y el Secret prometheus-auth-secrets se obtiene de ahí:
+# kubectl get secret prometheus-auth-secrets -n monitoring -o jsonpath='{.data.password}' | base64 -d
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: redis-insight-secrets
-  namespace: data-services
+  name: prometheus-auth-secrets
+  namespace: monitoring
   labels:
     part-of: microservices-platform
 spec:
@@ -13,7 +14,7 @@ spec:
     name: vault-backend
     kind: ClusterSecretStore
   target:
-    name: redis-insight-secrets
+    name: prometheus-auth-secrets
     creationPolicy: Owner
     template:
       data:
@@ -22,5 +23,5 @@ spec:
   data:
     - secretKey: password
       remoteRef:
-        key: secret/data/platform/tools/redis-insight
+        key: secret/data/platform/tools/prometheus-auth
         property: password

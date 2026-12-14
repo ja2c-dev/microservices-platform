@@ -1,5 +1,8 @@
-# C2-02: el backend :9090 ahora sirve HTTPS → el gateway origina TLS y lo
-# verifica con la BackendTLSPolicy de prometheus-backend-tls-policy.yaml.
+# La UI va al sidecar nginx basic-auth del propio pod de Prometheus
+# (components/monitoring/prometheus-stack/, Service prometheus-auth:9080).
+# Prometheus sigue sirviendo HTTPS en :9090 (web.tlsConfig); el sidecar lo
+# verifica contra platform-ca (proxy_ssl_verify). Los consumidores in-cluster
+# (Grafana, Kiali) validan TLS con su propia config CA, no por el gateway.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -16,5 +19,5 @@ spec:
     - prometheus.dev.lab
   rules:
     - backendRefs:
-        - name: prometheus-kube-prometheus-prometheus
-          port: 9090
+        - name: prometheus-auth
+          port: 9080

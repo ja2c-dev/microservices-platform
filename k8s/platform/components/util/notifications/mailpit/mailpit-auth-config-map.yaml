@@ -1,0 +1,44 @@
+# Basic-auth de la UI de Mailpit: nginx sidecar dentro del MISMO pod (mismo
+# patrón que redis-insight), inyectado vía `sidecars:` del chart jouve/mailpit.
+# Mailpit sigue escuchando en su :8025; el Service mailpit-auth apunta a
+# nginx (8080), que es lo que consume el HTTPRoute.
+# htpasswd del Secret mailpit-auth-secrets (mailpit-auth-es.yaml, desde Vault).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailpit-auth-nginx
+  namespace: notifications
+  labels:
+    app.kubernetes.io/name: mailpit-auth
+    part-of: microservices-platform
+data:
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    # 2 y no `auto`: el cgroup limita la CPU; workers extra solo se pelean por ella.
+    worker_processes 2;
+    events { worker_connections 256; }
+    http {
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path       /tmp/proxy_temp;
+      fastcgi_temp_path     /tmp/fastcgi_temp;
+      uwsgi_temp_path       /tmp/uwsgi_temp;
+      scgi_temp_path        /tmp/scgi_temp;
+      access_log /dev/stdout;
+      error_log  /dev/stderr warn;
+      server {
+        listen 8080;
+        # Health local: responde nginx sin pasar por Mailpit.
+        location = /healthz {
+          auth_basic off;
+          return 200 'ok\n';
+        }
+        location / {
+          auth_basic "mailpit";
+          auth_basic_user_file /etc/nginx/auth/users;
+          proxy_pass http://127.0.0.1:8025;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_read_timeout 900;
+        }
+      }
+    }

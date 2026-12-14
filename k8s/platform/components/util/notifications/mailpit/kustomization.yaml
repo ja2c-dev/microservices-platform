@@ -11,6 +11,11 @@ labels:
 
 resources:
   - mailpit-network-policy.yaml
+  # Basic-auth de la UI: sidecar en el pod (values) + ConfigMap nginx +
+  # ExternalSecret de la credencial + Service del puerto del sidecar.
+  - mailpit-auth-config-map.yaml
+  - mailpit-auth-es.yaml
+  - mailpit-auth-service.yaml
 
 helmCharts:
   - name: mailpit

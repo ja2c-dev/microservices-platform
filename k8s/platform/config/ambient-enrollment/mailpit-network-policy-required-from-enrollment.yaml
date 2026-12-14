@@ -1,7 +1,8 @@
 # Compatibilidad Ambient de Mailpit — SOLO requerida tras el enrollment.
-# Gateway, prometheus, consumidores SMTP (1025) y probes del kubelet (8025)
-# llegan vía ztunnel (host/remote-node; tráfico del nodo → link-local →
-# world). Todo TCP de egress capturado por 15001/15008.
+# Gateway (vía el sidecar nginx basic-auth del pod, 8080), prometheus,
+# consumidores SMTP (1025) y probes del kubelet (8025/8080) llegan vía ztunnel
+# (host/remote-node; tráfico del nodo → link-local → world).
+# Todo TCP de egress capturado por 15001/15008.
 # sync-wave -1: antes que los labels de Namespace.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -26,6 +27,8 @@ spec:
               protocol: TCP
             - port: "1025"
               protocol: TCP
+            - port: "8080"
+              protocol: TCP
     - fromCIDR:
         - 169.254.0.0/16
       toPorts:
@@ -33,6 +36,8 @@ spec:
             - port: "8025"
               protocol: TCP
             - port: "1025"
+              protocol: TCP
+            - port: "8080"
               protocol: TCP
   egress:
     - toEntities:

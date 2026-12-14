@@ -14,5 +14,6 @@ spec:
     - alertmanager.dev.lab
   rules:
     - backendRefs:
-        - name: prometheus-kube-prometheus-alertmanager
-          port: 9093
+        # UI al sidecar nginx basic-auth del pod de Alertmanager (9080)
+        - name: alertmanager-auth
+          port: 9080

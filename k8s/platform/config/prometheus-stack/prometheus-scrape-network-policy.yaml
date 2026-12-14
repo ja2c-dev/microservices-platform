@@ -237,7 +237,8 @@ spec:
             - port: "10250"
               protocol: TCP
 ---
-# Alertmanager: recibe alertas de Prometheus, sirve su UI (istio-ingressgateway) y el datasource de
+# Alertmanager: recibe alertas de Prometheus, sirve su UI vía el sidecar
+# nginx basic-auth del propio pod (9080, desde istio-ingressgateway) y el datasource de
 # Grafana; envía correo a Mailpit (SMTP, puerto del POD 1025: el Service expone 25).
 # DNS lo concede la CCNP dns-allowlist-clusterwide (L7).
 apiVersion: cilium.io/v2
@@ -259,12 +260,18 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: grafana
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+    # UI: el gateway llega al sidecar nginx basic-auth (9080) del pod
+    - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             app.kubernetes.io/name: istio-ingressgateway
       toPorts:
         - ports:
-            - port: "9093"
+            - port: "9080"
               protocol: TCP
   egress:
     - toEndpoints:
@@ -276,7 +283,8 @@ spec:
             - port: "1025"
               protocol: TCP
 ---
-# Prometheus (UI/API 9090): edge (HTTPRoute prometheus.dev.lab) y Kiali (métricas del mesh).
+# Prometheus (UI/API): edge (HTTPRoute prometheus.dev.lab) llega al sidecar nginx
+# basic-auth del pod (9080) y Kiali (métricas del mesh) a la app (9090).
 # Las reglas de CNP se suman (unión) a las existentes. Grafana (datasource) y Tempo
 # (remote-write) no tienen regla de ingress hacia Prometheus en el repo: NO VERIFICADO si
 # el default-deny los bloquea — verificar en F5 y ampliar esta lista si hace falta.
@@ -296,6 +304,11 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: istio-system
             app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "9080"
+              protocol: TCP
+    - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: kiali

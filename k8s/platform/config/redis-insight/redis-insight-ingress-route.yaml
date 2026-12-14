@@ -1,7 +1,7 @@
 # El basic-auth ya no lo hace el Middleware de Traefik (Gateway API no tiene equivalente):
 # lo hace el sidecar nginx `auth-proxy` del Deployment redis-insight (components/data-services/
-# redis/redis-insight.yaml), con el htpasswd del Secret redis-insight-auth. El Service
-# redis-insight:5540 apunta a ese nginx, así que esta ruta no cambia.
+# redis/insight/redis-insight-deployment.yaml), con el htpasswd del Secret redis-insight-secrets.
+# El Service redis-insight:5540 apunta a ese nginx, así que esta ruta no cambia.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

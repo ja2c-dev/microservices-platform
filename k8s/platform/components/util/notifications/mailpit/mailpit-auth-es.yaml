@@ -1,0 +1,27 @@
+# Credencial basicAuth INDEPENDIENTE de la UI de Mailpit. La contraseña se siembra
+# en Vault (bootstrap.sh) y el Secret mailpit-auth-secrets se obtiene de ahí:
+# kubectl get secret mailpit-auth-secrets -n notifications -o jsonpath='{.data.password}' | base64 -d
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mailpit-auth-secrets
+  namespace: notifications
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: mailpit-auth-secrets
+    creationPolicy: Owner
+    template:
+      data:
+        users: '{{ htpasswd "admin" .password "bcrypt" }}'
+        password: '{{ .password }}'
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/tools/mailpit-auth
+        property: password

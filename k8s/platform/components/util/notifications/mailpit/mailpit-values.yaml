@@ -38,6 +38,59 @@ resources:
     cpu: "200m"
     memory: "256Mi"
 
+# Basic-auth de la UI: nginx sidecar en el MISMO pod (patrón redis-insight).
+# El chart (Bitnami-style) soporta `sidecars` + `extraVolumes`. Mailpit sigue
+# en 8025; el Service mailpit-auth (8080 → auth) es el backend del HTTPRoute.
+# Nota: el chart también ofrece auth nativa de Mailpit (--ui-auth-file,
+# mailpit.ui.authFile.*); se usa el sidecar por homogeneidad con el resto de UIs.
+sidecars:
+  - name: auth-proxy
+    image: nginxinc/nginx-unprivileged:1.27-alpine   # NO VERIFICADO tag vigente
+    ports:
+      - name: auth
+        containerPort: 8080
+    readinessProbe:
+      httpGet:
+        path: /healthz
+        port: auth
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 5
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 64Mi
+    volumeMounts:
+      - name: auth-nginx-conf
+        mountPath: /etc/nginx/nginx.conf
+        subPath: nginx.conf
+      - name: auth-users
+        mountPath: /etc/nginx/auth
+        readOnly: true
+      - name: auth-tmp
+        mountPath: /tmp
+
+extraVolumes:
+  - name: auth-nginx-conf
+    configMap:
+      name: mailpit-auth-nginx
+  - name: auth-users
+    secret:
+      secretName: mailpit-auth-secrets
+      items:
+        - key: users
+          path: users
+  - name: auth-tmp
+    emptyDir: {}
+
 # Persistencia desactivada: es un inbox de pruebas, los mensajes son efímeros.
 persistence:
   enabled: false

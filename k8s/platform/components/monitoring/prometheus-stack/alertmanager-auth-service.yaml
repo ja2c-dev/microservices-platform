@@ -1,0 +1,20 @@
+# Service del sidecar basic-auth de Alertmanager. El Service del chart
+# (prometheus-kube-prometheus-alertmanager:9093) expone la app; este expone el
+# puerto del sidecar nginx (9080) del MISMO pod para el HTTPRoute.
+# Selector = labels del pod del StatefulSet del operador: NO VERIFICADO.
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager-auth
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: alertmanager-auth
+    part-of: microservices-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: alertmanager
+  ports:
+    - name: http
+      port: 9080
+      targetPort: auth

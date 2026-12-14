@@ -1,0 +1,20 @@
+# Service del sidecar basic-auth de Prometheus. El Service del chart
+# (prometheus-kube-prometheus-prometheus:9090) expone la app; este expone el
+# puerto del sidecar nginx (9080) del MISMO pod para el HTTPRoute.
+# Selector = labels del pod del StatefulSet del operador: NO VERIFICADO.
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-auth
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus-auth
+    part-of: microservices-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: prometheus
+  ports:
+    - name: http
+      port: 9080
+      targetPort: auth

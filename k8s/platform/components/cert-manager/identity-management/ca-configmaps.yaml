@@ -40,9 +40,9 @@ spec:
             - microservices   # consumidores amqp/pg futuros
             - secrets-manager # VCO→Vault https (mount) y caProvider del CSS de ESO
 ---
-# Mismo CA pero como SECRET — los consumidores que solo montan Secrets:
-# GitLab (redisTLS.caFile) y Kiali (deployment.custom_secrets solo admite
-# Secrets/CM por nombre — se usa Secret para no depender del tipo).
+# Mismo CA pero como SECRET — el consumidor que solo monta Secrets es GitLab
+# (redisTLS.caFile). Kiali ya no lo usa: su CA llega por el CM kiali-cabundle
+# (config/kiali/) desde que auth.ca_file quedó deprecado en Kiali 2.35.
 # Nombre distinto (platform-ca-secret) para no colisionar con los Secrets TLS.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
@@ -68,4 +68,3 @@ spec:
           operator: In
           values:
             - repositories    # gitlab redisTLS.caFile + sslrootcert
-            - monitoring      # kiali → prometheus https (custom_secrets)

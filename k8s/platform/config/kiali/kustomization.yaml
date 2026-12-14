@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - kiali-network-policy.yaml
   - kiali-ingress-route.yaml
+  - kiali-cabundle.yaml

@@ -1,0 +1,27 @@
+# CA de plataforma para el CertPool global de Kiali por la vía soportada:
+# Kiali 2.35 ignora auth.ca_file (deprecado — logCAFileDeprecationWarnings en
+# config/config.go) y verifica TLS contra un pool alimentado por el ConfigMap
+# `kiali-cabundle`, que el operador monta en /kiali-cabundle dentro del pod.
+# Convención fija del operador: el CM DEBE llamarse kiali-cabundle y las claves
+# deben acabar en .crt. El origen es el Secret platform-ca-tls (cert-manager),
+# distribuido por trust-manager — rota con la CA, sin tocar Git.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: kiali-cabundle
+  labels:
+    part-of: microservices-platform
+spec:
+  sources:
+    - secret:
+        name: platform-ca-tls
+        key: ca.crt
+  target:
+    configMap:
+      key: platform-ca.crt
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - monitoring    # único ns donde vive el deployment de kiali

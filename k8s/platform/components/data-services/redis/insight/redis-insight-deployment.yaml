@@ -64,15 +64,16 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-          # cpu limit 200m: con 50m el proxy quedaba starved durante el burst
-          # de assets (kubelet probe /api/health/ → context deadline → endpoint
-          # flapping → 503 en el gateway, sin que el contenedor llegara a morir).
+          # cpu limit 500m: a 200m quedaba CFS-throttled durante el burst inicial
+          # de ~200 assets del SPA (Monaco etc.) → assets a ~1/26s → carga de
+          # minutos. request 50m: shares reales si el nodo sufre contención
+          # (el probe /api/health/ del kubelet compite con el torrente).
           resources:
             requests:
-              cpu: 20m
+              cpu: 50m
               memory: 64Mi
             limits:
-              cpu: 200m
+              cpu: 500m
               memory: 64Mi
           volumeMounts:
             - name: nginx-conf

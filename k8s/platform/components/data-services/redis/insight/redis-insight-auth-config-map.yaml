@@ -46,6 +46,10 @@ data:
           proxy_set_header Upgrade $http_upgrade;
           proxy_set_header Connection $connection_upgrade;
           proxy_read_timeout 900;
+          # Streaming puro: sin el 0, cada asset multi-MB (chunks Monaco del SPA)
+          # se escribe a /tmp/proxy_temp (emptyDir en disco del nodo) y se relee —
+          # I/O + CPU duplicados por respuesta en el burst inicial de ~200 assets.
+          proxy_max_temp_file_size 0;
         }
       }
     }

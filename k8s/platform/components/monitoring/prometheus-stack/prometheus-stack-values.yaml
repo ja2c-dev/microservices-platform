@@ -86,9 +86,10 @@ prometheus:
           readOnlyRootFilesystem: true
           capabilities:
             drop: ["ALL"]
+        # cpu request 50m: piso mínimo por contenedor del LimitRange de monitoring.
         resources:
           requests:
-            cpu: 20m
+            cpu: 50m
             memory: 64Mi
           limits:
             cpu: 200m
@@ -200,9 +201,10 @@ alertmanager:
           readOnlyRootFilesystem: true
           capabilities:
             drop: ["ALL"]
+        # cpu request 50m: piso mínimo por contenedor del LimitRange de monitoring.
         resources:
           requests:
-            cpu: 20m
+            cpu: 50m
             memory: 64Mi
           limits:
             cpu: 200m

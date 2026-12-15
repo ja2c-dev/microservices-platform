@@ -48,6 +48,10 @@ hubble:
       - "dns"
       - "drop"
       - "tcp"
+      # Extra L3/L4 puro: histograma de puertos destino por workload y
+      # contadores ICMP (type/code). Pasivos — no añaden proxies ni L7.
+      - "port-distribution"
+      - "icmp"
     port: 9965
   tls:
     auto:

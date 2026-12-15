@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: headlamp
+  name: config-cert-manager
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "05"
-    platform.dev/stage: component
-    platform.dev/group: headlamp
+    platform.dev/wave: "103"
+    platform.dev/stage: config
+    platform.dev/group: cert-manager
   annotations:
-    argocd.argoproj.io/sync-wave: "05"
+    argocd.argoproj.io/sync-wave: "103"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/util/dashboard/headlamp
+    path: k8s/platform/config/cert-manager
   destination:
     server: https://kubernetes.default.svc
-    namespace: headlamp
+    namespace: cert-manager
   syncPolicy:
     automated:
       prune: true

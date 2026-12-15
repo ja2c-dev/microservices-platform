@@ -7,4 +7,3 @@ resources:
   - prometheus-scrape-network-policy.yaml
   - alertmanager-config-mailpit.yaml
   - alert-manager-ingress-route.yaml
-  - istio-monitors.yaml

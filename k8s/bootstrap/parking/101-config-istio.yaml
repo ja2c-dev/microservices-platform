@@ -1,26 +1,27 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: gitlab
+  name: config-istio
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "13"
-    platform.dev/stage: component
-    platform.dev/group: repositories
+    platform.dev/wave: "101"
+    platform.dev/stage: config
+    platform.dev/group: service-mesh
   annotations:
-    argocd.argoproj.io/sync-wave: "13"
+    # Monitores del mesh (CRDs de kube-prometheus-stack, wave 09) junto a su componente.
+    argocd.argoproj.io/sync-wave: "101"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/repositories/gitlab
+    path: k8s/platform/config/istio
   destination:
     server: https://kubernetes.default.svc
-    namespace: repositories
+    namespace: istio-system
   syncPolicy:
     automated:
       prune: true

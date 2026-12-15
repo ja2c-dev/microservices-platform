@@ -1,0 +1,51 @@
+# Scrape de observabilidad de Cilium/Hubble (PROMPT 2.5, T13), patrón istio-monitors.
+# `hubble-metrics` (Service headless del chart, selector k8s-app=cilium) expone las
+# métricas de flujos/dns/drop/tcp en :9965 — ServiceMonitor con el puerto nombrado.
+# Las métricas del propio agente (:9962, prometheus.enabled=true en cilium-values)
+# no tienen Service → PodMonitor, como ztunnel. Egress en
+# prometheus-scrape-network-policy.yaml (agentes hostNetwork → toEntities host).
+# B.3 (dashboards): el provisioning de Grafana NO está versionado en Git (solo los
+# sidecars de dashboards/datasources y persistencia PVC en prometheus-stack-values).
+# Pendiente anotado: importar los dashboards oficiales de Cilium Agent / Hubble
+# cuando exista provisioning por ConfigMap; no se inventa estructura nueva en este
+# prompt.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: hubble-metrics
+  namespace: kube-system
+  labels:
+    release: prometheus
+    part-of: microservices-platform
+spec:
+  selector:
+    matchLabels:
+      k8s-app: hubble
+      app.kubernetes.io/name: hubble
+  namespaceSelector:
+    matchNames:
+      - kube-system
+  endpoints:
+    - port: hubble-metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cilium-agent
+  namespace: kube-system
+  labels:
+    release: prometheus
+    part-of: microservices-platform
+spec:
+  selector:
+    matchLabels:
+      k8s-app: cilium
+      app.kubernetes.io/name: cilium-agent
+  namespaceSelector:
+    matchNames:
+      - kube-system
+  podMetricsEndpoints:
+    - targetPort: 9962
+      path: /metrics
+      interval: 30s

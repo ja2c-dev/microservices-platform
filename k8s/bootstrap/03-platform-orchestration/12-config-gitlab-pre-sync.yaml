@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: config-vault
+  name: config-gitlab-pre-sync
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "104"
+    platform.dev/wave: "12"
     platform.dev/stage: config
-    platform.dev/group: secrets-manager
+    platform.dev/group: repositories
   annotations:
-    argocd.argoproj.io/sync-wave: "104"
+    argocd.argoproj.io/sync-wave: "12"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/config/vault
+    path: k8s/platform/config/gitlab/pre-sync
   destination:
     server: https://kubernetes.default.svc
-    namespace: secrets-manager
+    namespace: repositories
   syncPolicy:
     automated:
       prune: true

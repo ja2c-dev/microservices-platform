@@ -18,6 +18,49 @@ kubeProxyReplacement: false
 operator:
   replicas: 1
 
-# Sin Hubble (decisión del proyecto).
+# Hubble habilitado (reversión 15-12-2026 de la decisión "sin Hubble", T13):
+# evidencia continua — verdicts de las 122 políticas, DNS, drops anómalos — y
+# base de evidencia para el canary de waypoints del siguiente prompt.
+# relay recolecta los flujos de los agentes por TCP :4244 (host-network, interno
+# al DaemonSet). La UI solo se consulta por port-forward (sin auth propia;
+# publicación por gateway descartada). La CNP que contiene ingress a relay:4245
+# vive en platform/config/cilium/ (desplegada por Argo CD, no por este values).
+# `flow` es la métrica de mayor cardinalidad: si el single-node lo nota, retirarla
+# y quedarse con dns/drop/tcp (knob de memoria: hubble.eventBufferCapacity).
+# TLS (PROMPT 2.5 FASE E, Diseño A): autosuficiente desde t=0 — method cronJob
+# genera los certs en install y los renueva vía CronJob, sin depender de
+# cert-manager (que no existe cuando Cilium se instala). El chart crea además
+# hubble-ui-client-certs para la UI. La ruta del operador (exec ds/cilium,
+# socket unix) no necesita certs. Alternativa futura documentada: method
+# certmanager + platform-ca-issuer cuando exista PKI (no puede vivir aquí).
 hubble:
-  enabled: false
+  enabled: true
+  relay:
+    enabled: true
+    tls:
+      server:
+        enabled: true
+  ui:
+    enabled: true
+  metrics:
+    enabled:
+      - "flow"
+      - "dns"
+      - "drop"
+      - "tcp"
+    port: 9965
+  tls:
+    auto:
+      enabled: true
+      method: cronJob
+      # < 1095 (validez del CA cilium-ca): con 1095 certgen falla ("CA expires
+      # before requested validity") cuando el CA ya existe de una instalación
+      # previa. El CronJob renueva los certs antes de que venzan.
+      certValidityDuration: 1000
+
+# Métricas del propio agente en :9962 (default del chart: deshabilitado). Las
+# scrapea el PodMonitor de config/cilium/hubble-monitors.yaml. El
+# agente es hostNetwork → el egress de Prometheus lo permite via toEntities host.
+prometheus:
+  enabled: true
+  port: 9962

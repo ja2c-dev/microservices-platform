@@ -1,23 +1,23 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: opensearch
+  name: config-kiali
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "07"
-    platform.dev/stage: component
+    platform.dev/wave: "106"
+    platform.dev/stage: config
     platform.dev/group: monitoring
   annotations:
-    argocd.argoproj.io/sync-wave: "07"
+    argocd.argoproj.io/sync-wave: "106"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/monitoring/opensearch
+    path: k8s/platform/config/kiali
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
@@ -28,7 +28,6 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true
     retry:
       limit: 10
       backoff:

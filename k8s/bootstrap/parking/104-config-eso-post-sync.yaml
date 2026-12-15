@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: postgres
+  name: config-eso-post-sync
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "06"
-    platform.dev/stage: component
-    platform.dev/group: data-services
+    platform.dev/wave: "104"
+    platform.dev/stage: config
+    platform.dev/group: security
   annotations:
-    argocd.argoproj.io/sync-wave: "06"
+    argocd.argoproj.io/sync-wave: "104"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/data-services/ddbb/postgres
+    path: k8s/platform/config/external-secrets/post-sync
   destination:
     server: https://kubernetes.default.svc
-    namespace: data-services
+    namespace: security
   syncPolicy:
     automated:
       prune: true
@@ -28,7 +28,6 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true   # CRDs de CNPG aún no registrados
     retry:
       limit: 10
       backoff:

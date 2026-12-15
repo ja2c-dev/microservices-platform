@@ -1,0 +1,35 @@
+# Alerta de drops de red — PROMPT 2.5 FASE C. PrometheusRule descubierta por el
+# operador vía label release: prometheus (ruleSelector del kube-prometheus-stack).
+# Dispara cuando el ritmo de drops supera el umbral durante 10 min: revisar
+# `hubble observe --verdict DROPPED` para identificar la CNP responsable. La
+# métrica hubble_drop_total la emite el agente vía el svc hubble-metrics (:9965);
+# hubble_flows_processed_total{verdict="DROPPED"} es la misma señal por otra vía
+# (la expresión usa `or`: basta con que una supere el umbral). Umbral conservador
+# para single-node; ajustar si el baseline de drops legítimos (probes rechazados,
+# scans) lo hace ruidoso. Nombres de métrica y labels verificados contra /metrics
+# del cluster vivo; se excluye ICMPv6/UNSUPPORTED_L3_PROTOCOL (ruido de base de
+# IPv6 ND observado en vivo, no es un bloqueo de política).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hubble-network-drops
+  namespace: monitoring
+  labels:
+    release: prometheus
+    part-of: microservices-platform
+spec:
+  groups:
+    - name: hubble-network
+      rules:
+        - alert: HubbleNetworkDropsHigh
+          expr: |
+            sum(rate(hubble_drop_total{reason!="UNSUPPORTED_L3_PROTOCOL"}[5m])) > 0.5
+            or
+            sum(rate(hubble_flows_processed_total{verdict="DROPPED",protocol!="ICMPv6"}[5m])) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+            part-of: microservices-platform
+          annotations:
+            summary: "Tasa de drops de red sostenida en el cluster"
+            description: "Cilium/Hubble reporta >0.5 drops/s durante 10m. Identificar la política responsable: kubectl exec -n kube-system ds/cilium -- hubble observe --verdict DROPPED --since 15m"

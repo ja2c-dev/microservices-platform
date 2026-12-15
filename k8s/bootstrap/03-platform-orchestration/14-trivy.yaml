@@ -1,26 +1,26 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: rabbitmq
+  name: trivy
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
-    platform.dev/wave: "06"
+    platform.dev/wave: "14"
     platform.dev/stage: component
-    platform.dev/group: data-services
+    platform.dev/group: security
   annotations:
-    argocd.argoproj.io/sync-wave: "06"
+    argocd.argoproj.io/sync-wave: "14"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
-    repoURL: https://github.com/jantolino/microservices-platform.git
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/components/data-services/rabbitmq
+    path: k8s/platform/components/security/trivy
   destination:
     server: https://kubernetes.default.svc
-    namespace: data-services
+    namespace: security
   syncPolicy:
     automated:
       prune: true

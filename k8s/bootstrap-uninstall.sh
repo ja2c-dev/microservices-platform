@@ -311,6 +311,26 @@ uninstall_cilium() {
         log_warning "helm uninstall cilium no terminó correctamente."
     fi
 
+    # Residuos de Hubble en kube-system (namespace que este script no borra):
+    # - Secrets que genera el Job certgen en tiempo de ejecución (Helm no los gestiona);
+    #   un cilium-ca viejo contaminaría el siguiente bootstrap.
+    # - Objetos que despliega Argo CD (config-cilium) por si la cascada fue forzada.
+    log_info "Limpiando residuos de Hubble en kube-system..."
+    local item
+    for item in \
+        "secret/cilium-ca kube-system" \
+        "secret/hubble-server-certs kube-system" \
+        "secret/hubble-relay-client-certs kube-system" \
+        "secret/hubble-relay-server-certs kube-system" \
+        "secret/hubble-ui-client-certs kube-system" \
+        "cnp/hubble-relay-allow-ui-only kube-system" \
+        "servicemonitor/hubble-metrics kube-system" \
+        "podmonitor/cilium-agent kube-system" \
+        "prometheusrule/hubble-network-drops monitoring"; do
+        kubectl delete "${item% *}" -n "${item#* }" --ignore-not-found >/dev/null 2>&1 || true
+    done
+    kubectl -n kube-system delete job,cronjob -l app.kubernetes.io/part-of=cilium --ignore-not-found >/dev/null 2>&1 || true
+
     # El operador crea los CRDs de cilium.io; Helm no los elimina
     local crd
     for crd in $(kubectl get crd -o name 2>/dev/null | grep -E 'cilium\.io$' || true); do

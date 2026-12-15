@@ -79,16 +79,18 @@ server:
 # Ajustamos los recursos a un perfil más ligero para el entorno de desarrollo
 # (Estos valores son orientativos. Es posible que necesites ajustarlos)
 controller:
-  # memory limit 2Gi: con 768Mi el controller moría OOMKilled (exit 137) en mitad
-  # del sync de prometheus-stack — el render de los CRDs del chart hace picos
-  # >1Gi y dejaba cada sync colgado en Running hasta "Operation terminated".
+  # memory limit 1Gi = techo del LimitRange de argocd (max 1Gi/cont) y del quota
+  # limits.memory (3584Mi total). 768Mi moría OOMKilled (exit 137) en mitad del
+  # sync de prometheus-stack: el render de sus CRDs hace picos >768Mi y dejaba
+  # cada sync colgado en Running hasta "Operation terminated". No subir de 1Gi
+  # sin tocar antes el LimitRange de bootstrap/00-foundation/namespaces/argocd.yaml.
   resources:
     requests:
       cpu: 100m
       memory: 512Mi
     limits:
       cpu: 500m
-      memory: 2Gi
+      memory: 1Gi
 
 repoServer:
   env:

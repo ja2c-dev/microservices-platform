@@ -39,6 +39,12 @@ prometheus:
     # Receptor de remote write: el metrics-generator de Tempo envía métricas RED y service graph
     enableRemoteWriteReceiver: true
 
+    # externalUrl: base pública del generatorURL que Prometheus incrusta en cada
+    # alerta (botón "Source" de Alertmanager). Sin él cae al Service interno
+    # prometheus-kube-prometheus-prometheus.monitoring:9090 — DNS solo resoluble
+    # dentro del cluster, el enlace muere en el browser.
+    externalUrl: https://prometheus.dev.lab
+
     # TLS del servidor :9090 (C2-02) — WebTLSConfig del CR Prometheus.
     # El operador genera el web-config y migra los probes a HTTPS él solo.
     # En el MISMO sync (obligatorio): grafana datasource https + CA (abajo),

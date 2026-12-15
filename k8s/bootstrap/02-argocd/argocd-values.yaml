@@ -79,13 +79,16 @@ server:
 # Ajustamos los recursos a un perfil más ligero para el entorno de desarrollo
 # (Estos valores son orientativos. Es posible que necesites ajustarlos)
 controller:
+  # memory limit 2Gi: con 768Mi el controller moría OOMKilled (exit 137) en mitad
+  # del sync de prometheus-stack — el render de los CRDs del chart hace picos
+  # >1Gi y dejaba cada sync colgado en Running hasta "Operation terminated".
   resources:
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 512Mi
     limits:
-      cpu: 250m
-      memory: 768Mi
+      cpu: 500m
+      memory: 2Gi
 
 repoServer:
   env:

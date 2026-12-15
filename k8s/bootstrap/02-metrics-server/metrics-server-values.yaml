@@ -1,0 +1,31 @@
+# metrics-server instalado por bootstrap.sh con
+# `helm upgrade --install metrics-server metrics-server/metrics-server`
+# en kube-system, ANTES de Foundation: expone v1beta1.metrics.k8s.io
+# (kubectl top, HPA futuros) y no todos los distros lo traen
+# (k0s/kubeadm/microk8s sin addon no; minikube/k3s lo traen como addon).
+# Claves NO VERIFICADO contra la versión fijada
+# (helm show values metrics-server/metrics-server --version <v>).
+#
+# El script detecta un metrics-server AJENO (p. ej. addon de minikube)
+# comprobando el APIService v1beta1.metrics.k8s.io y se lo salta:
+# no adopta lo que no instaló Helm (mismo criterio que con Cilium).
+args:
+  # El cert del kubelet en minikube/kind/k0s es autofirmado o sin SAN
+  # para la IP del nodo → el scrape TLS falla con x509. Flag estándar de
+  # lab; TODO-TLS documentado (la alternativa es --kubelet-ca-file con la
+  # CA real del kubelet, que varía por distro).
+  - --kubelet-insecure-tls
+  # En minikube el nodo solo resuelve por InternalIP.
+  - --kubelet-preferred-address-types=InternalIP
+
+replicas: 1
+
+# kube-system no está bajo las quotas/LimitRange de Foundation; aun así
+# se declaran resources explícitos por convención del proyecto.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

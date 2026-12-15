@@ -5,13 +5,14 @@
 # Orden de desinstalación (inverso a la instalación):
 # 1. Applications de ArgoCD borradas en paralelo con un timeout global (ArgoCD aún activo borra sus recursos;
 #    las que no terminen se fuerzan y sus residuos los barren las fases 3-6)
-# 2. ArgoCD (Helm). El Redis standalone ya no se instala con bootstrap: se elimina
+# 2. ArgoCD y metrics-server (Helm). El Redis standalone ya no se instala con bootstrap: se elimina
 #    en FASE 1 junto con su Application y sus recursos gestionados.
 # 3. Webhooks e instancias de CRDs con finalizers
 # 4. Namespaces de Foundation y objetos huérfanos en etcd
 # 5. Volúmenes persistentes y datos residuales
-# 6. CRDs, RBAC de clúster y StorageClasses
-# 7. Cilium (CNI, release Helm de bootstrap.sh); KEEP_CILIUM=true lo conserva
+# 6. Longhorn (storage provisioner): requiere los PVs ya reclamados en la fase 5
+# 7. CRDs, RBAC de clúster y StorageClasses
+# 8. Cilium (CNI, release Helm de bootstrap.sh); KEEP_CILIUM=true lo conserva
 
 set -euo pipefail
 
@@ -31,7 +32,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 log_step() { echo -e "${BLUE}[STEP]${NC} $1"; }
 log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
 
-# Namespaces creados por Foundation (00-foundation/kustomization.yaml)
+# Namespaces creados por Foundation (03-foundation/kustomization.yaml)
 NAMESPACES=(
     "argocd"
     "cert-manager"
@@ -291,6 +292,71 @@ pending_namespaces() {
     done
 }
 
+# metrics-server lo instala bootstrap.sh por Helm en kube-system. Si el APIService
+# existe pero no hay release Helm (addon del distro: k3s, microk8s, minikube
+# addon), no se toca — mismo criterio que con el Cilium ajeno.
+uninstall_metrics_server() {
+    if ! helm status metrics-server -n kube-system &>/dev/null; then
+        log_warning "metrics-server no fue instalado por bootstrap.sh (sin release Helm); se omite."
+        return 0
+    fi
+    log_info "Desinstalando metrics-server..."
+    if helm uninstall metrics-server -n kube-system --wait --timeout 2m >/dev/null 2>&1; then
+        log_success "metrics-server desinstalado."
+    else
+        log_warning "helm uninstall metrics-server no terminó correctamente."
+    fi
+    # Por si el APIService quedó apuntando a un Service inexistente (FailedDiscovery).
+    kubectl delete apiservice v1beta1.metrics.k8s.io --ignore-not-found >/dev/null 2>&1 || true
+}
+
+# Longhorn lo instala bootstrap.sh por Helm en longhorn-system. Va DESPUÉS de la
+# fase de volúmenes: los PVCs de la plataforma ya se borraron con sus namespaces
+# y el provisioner ha tenido tiempo de reclamar los PVs (reclaimPolicy Delete).
+# Desinstalarlo antes dejaría los PVs atascados (sin driver que los reclame).
+uninstall_longhorn() {
+    if ! helm status longhorn -n longhorn-system &>/dev/null; then
+        log_warning "Longhorn no fue instalado por bootstrap.sh (sin release Helm); se omite."
+        return 0
+    fi
+
+    # Longhorn bloquea su propio borrado mientras esta confirmación no esté en true.
+    log_info "Confirmando borrado de Longhorn (deleting-confirmation-flag)..."
+    kubectl -n longhorn-system patch -p '{"value":"true"}' --type=merge lhs deleting-confirmation-flag >/dev/null 2>&1 || true
+
+    log_info "Desinstalando Longhorn..."
+    if helm uninstall longhorn -n longhorn-system --wait --timeout 10m >/dev/null 2>&1; then
+        log_success "Longhorn desinstalado."
+    else
+        log_warning "helm uninstall longhorn no terminó correctamente."
+    fi
+
+    # Residuos: namespace, StorageClasses y CRDs de longhorn.io. Los CRDs llevan
+    # finalizers que atendía el manager ya eliminado: se quitan a mano.
+    kubectl delete namespace longhorn-system --ignore-not-found --wait=false >/dev/null 2>&1 || true
+    local sc crd
+    for sc in longhorn longhorn-static; do
+        if kubectl get storageclass "$sc" &>/dev/null; then
+            kubectl delete storageclass "$sc" --ignore-not-found >/dev/null 2>&1 \
+                && log_info "StorageClass $sc eliminado." \
+                || log_warning "No se pudo eliminar StorageClass $sc"
+        fi
+    done
+    for crd in $(kubectl get crd -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -E 'longhorn\.io$' || true); do
+        strip_finalizers crd "$crd"
+        kubectl delete crd "$crd" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+        log_info "CRD $crd eliminado"
+    done
+
+    # Datos de los volúmenes en el nodo (análogo a /tmp/hostpath-provisioner):
+    # si sobreviven, un reinstall montaría volúmenes con datos de la instalación anterior.
+    local mk_profile
+    mk_profile="$(kubectl config current-context 2>/dev/null || true)"
+    if command -v minikube &>/dev/null && [ -n "$mk_profile" ] && minikube status -p "$mk_profile" &>/dev/null; then
+        minikube ssh -p "$mk_profile" -- "sudo rm -rf /var/lib/longhorn" >/dev/null 2>&1 || true
+    fi
+}
+
 # Cilium lo instala bootstrap.sh por Helm en kube-system. Se desinstala el último: sin CNI los pods
 # nuevos no arrancan hasta reinstalarlo con bootstrap.sh. Si no hay release Helm (Cilium ajeno,
 # p. ej. addon de minikube), no se toca.
@@ -355,7 +421,7 @@ echo "========================================="
 echo ""
 
 # Confirmar desinstalación
-read -p "⚠️  Esta acción eliminará TODOS los namespaces de la plataforma, sus recursos y Cilium (CNI; KEEP_CILIUM=true lo conserva). ¿Continuar? (y/N): " -n 1 -r
+read -p "⚠️  Esta acción eliminará TODOS los namespaces de la plataforma, sus recursos, Longhorn, metrics-server y Cilium (CNI; KEEP_CILIUM=true lo conserva). ¿Continuar? (y/N): " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
     log_info "Desinstalación cancelada."
@@ -381,6 +447,9 @@ if namespace_exists "argocd"; then
 else
     log_warning "Namespace argocd no existe, omitiendo ArgoCD."
 fi
+
+# metrics-server (Helm, kube-system): independiente del resto de la plataforma.
+uninstall_metrics_server
 phase_done "FASE 2"
 
 
@@ -443,9 +512,16 @@ delete_platform_volumes
 phase_done "FASE 5"
 
 # ============================================
-# FASE 6: CRDs, RBAC de clúster y StorageClasses
+# FASE 6: Longhorn (storage provisioner)
 # ============================================
-log_step "FASE 6: Eliminando CRDs, RBAC de clúster y StorageClasses..."
+log_step "FASE 6: Desinstalando Longhorn..."
+uninstall_longhorn
+phase_done "FASE 6"
+
+# ============================================
+# FASE 7: CRDs, RBAC de clúster y StorageClasses
+# ============================================
+log_step "FASE 7: Eliminando CRDs, RBAC de clúster y StorageClasses..."
 
 purge_custom_resources
 delete_platform_crds
@@ -474,19 +550,19 @@ for ccnp in "${CLUSTERWIDE_POLICIES[@]}"; do
         fi
     fi
 done
-phase_done "FASE 6"
-
-# ============================================
-# FASE 7: Cilium (CNI)
-# ============================================
-log_step "FASE 7: Desinstalando Cilium..."
-uninstall_cilium
 phase_done "FASE 7"
 
 # ============================================
-# FASE 8: Verificación final
+# FASE 8: Cilium (CNI)
 # ============================================
-log_step "FASE 8: Verificación final..."
+log_step "FASE 8: Desinstalando Cilium..."
+uninstall_cilium
+phase_done "FASE 8"
+
+# ============================================
+# FASE 9: Verificación final
+# ============================================
+log_step "FASE 9: Verificación final..."
 
 NS_REGEX="$(IFS='|'; echo "${NAMESPACES[*]}")"
 
@@ -502,6 +578,10 @@ echo ""
 log_info "=== RBAC Y WEBHOOKS RESIDUALES ==="
 kubectl get clusterrole,clusterrolebinding,validatingwebhookconfiguration,mutatingwebhookconfiguration -o name 2>/dev/null \
     | grep -E "$CLUSTER_PATTERN" || echo "   Ninguno."
+
+echo ""
+log_info "=== RELEASES HELM RESIDUALES ==="
+helm list -A --no-headers 2>/dev/null | grep -E 'argocd|cilium|longhorn|metrics-server' || echo "   Ninguno."
 
 echo ""
 log_info "=== PVs RESIDUALES ==="

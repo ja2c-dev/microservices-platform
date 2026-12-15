@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Descubre los dominios que el argocd-repo-server necesita resolver para descargar los charts Helm
 # (repo, redirecciones del index.yaml y URLs de descarga de los .tgz) y los compara con la allowlist
-# de bootstrap/02-argocd/argocd-network-policy.yaml. Imprime los que faltan.
+# de bootstrap/04-argocd/argocd-network-policy.yaml. Imprime los que faltan.
 #
 # Uso:    bash k8s/discover-helm-domains.sh
 # Salida: código 0 si la allowlist cubre todo; código 1 si faltan dominios.
@@ -11,7 +11,7 @@ export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLATFORM_DIR="$SCRIPT_DIR/platform"
-POLICY_FILE="$SCRIPT_DIR/bootstrap/02-argocd/argocd-network-policy.yaml"
+POLICY_FILE="$SCRIPT_DIR/bootstrap/04-argocd/argocd-network-policy.yaml"
 
 # Extrae el host (en minúsculas) de cada URL recibida por stdin.
 host_of() { sed -E 's#^https?://([^/:"]+).*#\1#' | tr 'A-Z' 'a-z'; }

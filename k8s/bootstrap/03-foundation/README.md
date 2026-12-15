@@ -8,16 +8,18 @@ de namespaces, el almacenamiento y las políticas de red clusterwide (Cilium).
 | Archivo | Contenido |
 |---|---|
 | `namespaces/{argocd,cert-manager,data-services,devops-tools,headlamp,microservices,monitoring,networking,repositories,security,secrets-manager}.yaml` | Por namespace: `Namespace` (label `part-of: microservices-platform`) + `ResourceQuota` + `LimitRange` + `NetworkPolicy default-deny-all` |
-| `network-policies/clusterwide-dns-allowlist.yaml` | `CiliumClusterwideNetworkPolicy`: DNS L7 — solo se resuelve `*cluster.local` (anti-exfiltración); excepción `argocd-repo-server` en `bootstrap/02-argocd/` |
+| `network-policies/clusterwide-dns-allowlist.yaml` | `CiliumClusterwideNetworkPolicy`: DNS L7 — solo se resuelve `*cluster.local` (anti-exfiltración); excepción `argocd-repo-server` en `bootstrap/04-argocd/` |
 | `network-policies/coredns-ingress-protection.yaml` | `CiliumClusterwideNetworkPolicy`: CoreDNS solo acepta DNS desde namespaces `part-of: microservices-platform`, probes del kubelet y métricas de Prometheus |
 
-> Los values de los charts usan `storageClassName: ""` (heredan la default `standard` de Minikube).
-> Foundation no crea StorageClasses: en local solo se usa `standard`.
+> Los values de los charts no declaran `storageClassName` (usan la default del cluster).
+> Foundation no crea StorageClasses: el provisioner es Longhorn, instalado por `bootstrap.sh`
+> (`bootstrap/01-storage-provisioner/`) antes de Foundation, con `persistence.defaultClass: true`.
+> Si el cluster trae otro SC default (p. ej. `standard` de minikube), el script le quita la marca.
 
 ## Requisito: Cilium
 
 Las políticas (`CiliumNetworkPolicy` / `CiliumClusterwideNetworkPolicy`) y el filtrado DNS L7
-exigen **Cilium** como CNI. Lo instala `bootstrap.sh` por Helm (`k8s/bootstrap/01-cilium/`) antes de
+exigen **Cilium** como CNI. Lo instala `bootstrap.sh` por Helm (`k8s/bootstrap/00-cilium/`) antes de
 aplicar Foundation, así que el cluster debe crearse **sin CNI**:
 
 ```bash

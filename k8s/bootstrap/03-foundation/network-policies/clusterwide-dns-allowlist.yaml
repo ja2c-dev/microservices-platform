@@ -1,7 +1,7 @@
 # DNS L7 anti-exfiltración (1.2b): solo se permite resolver nombres internos del clúster.
 # Reemplaza a los allow-dns L3/L4 de Foundation (en Cilium, una regla L4 sin L7 sobre el
 # mismo puerto anula el filtrado DNS L7 de otra política).
-# Excepción (argocd-repo-server, allowlist FQDN 1.2f): bootstrap/02-argocd/argocd-network-policy.yaml.
+# Excepción (argocd-repo-server, allowlist FQDN 1.2f): bootstrap/04-argocd/argocd-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:

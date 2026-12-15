@@ -39,7 +39,7 @@ Se despliega en **modo monolítico** (un único StatefulSet) con el chart `grafa
 - Namespace `monitoring` creado por Foundation (con ResourceQuota, LimitRange y `default-deny-all`).
 - `prometheus-stack` desplegado con `enableRemoteWriteReceiver: true` (para el metrics-generator).
 - el Gateway de Istio con `tracing.otlp` apuntando a Tempo.
-- Allowlist FQDN de Argo CD con `grafana-community.github.io` (`bootstrap/02-argocd/argocd-network-policy.yaml`).
+- Allowlist FQDN de Argo CD con `grafana-community.github.io` (`bootstrap/04-argocd/argocd-network-policy.yaml`).
 - No requiere Vault ni ExternalSecrets: no hay credenciales.
 
 ## 4. Despliegue

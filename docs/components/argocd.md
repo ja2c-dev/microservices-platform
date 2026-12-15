@@ -324,7 +324,7 @@ kubectl run -it --rm test --image=busybox -n devops-tools -- nslookup redis.even
 
 ### 8.5 Allowlist de dominios del repo-server (descubrimiento)
 
-El `argocd-repo-server` ejecuta `helm pull` para cada componente, y la política `argocd-repo-server-bootstrap` (`k8s/bootstrap/02-argocd/argocd-network-policy.yaml`) solo deja resolver y alcanzar los dominios listados. Cuando falta alguno, ArgoCD muestra en la app un error de este tipo:
+El `argocd-repo-server` ejecuta `helm pull` para cada componente, y la política `argocd-repo-server-bootstrap` (`k8s/bootstrap/04-argocd/argocd-network-policy.yaml`) solo deja resolver y alcanzar los dominios listados. Cuando falta alguno, ArgoCD muestra en la app un error de este tipo:
 
 ```text
 looks like "https://charts.example.io" is not a valid chart repository or cannot be reached:
@@ -366,7 +366,7 @@ Requisitos y límites:
 2. Aplica la política. Vive en `bootstrap/`, así que no la sincroniza ArgoCD:
 
 ```bash
-kubectl apply -f k8s/bootstrap/02-argocd/argocd-network-policy.yaml
+kubectl apply -f k8s/bootstrap/04-argocd/argocd-network-policy.yaml
 kubectl rollout restart deploy/argocd-repo-server -n argocd
 kubectl rollout status deploy/argocd-repo-server -n argocd
 ```

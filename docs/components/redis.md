@@ -38,7 +38,7 @@ El trade-off aceptado: GitLab y los microservicios comparten un único punto de 
 | Propiedad | Valor |
 |-----------|-------|
 | Componente | `k8s/platform/components/data-services/redis/` |
-| Application | `k8s/bootstrap/03-platform-orchestration/06-redis.yaml` |
+| Application | `k8s/bootstrap/05-platform-orchestration/06-redis.yaml` |
 | Sync wave | **06** (tras `cluster-secret-store`, antes de Redis Insight y GitLab) |
 | Namespace | `data-services` |
 | Charts | `ot-helm/redis-operator` **0.27.0** + `ot-helm/redis` **0.16.9** |

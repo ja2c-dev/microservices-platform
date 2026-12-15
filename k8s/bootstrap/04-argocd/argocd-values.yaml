@@ -83,7 +83,7 @@ controller:
   # limits.memory (3584Mi total). 768Mi moría OOMKilled (exit 137) en mitad del
   # sync de prometheus-stack: el render de sus CRDs hace picos >768Mi y dejaba
   # cada sync colgado en Running hasta "Operation terminated". No subir de 1Gi
-  # sin tocar antes el LimitRange de bootstrap/00-foundation/namespaces/argocd.yaml.
+  # sin tocar antes el LimitRange de bootstrap/03-foundation/namespaces/argocd.yaml.
   resources:
     requests:
       cpu: 100m

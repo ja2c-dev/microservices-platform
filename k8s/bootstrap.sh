@@ -1,6 +1,6 @@
 #!/bin/bash
 # bootstrap.sh
-# Script de bootstrap para desplegar la plataforma base (Cilium, Foundation, ArgoCD y Vault). El edge es el
+# Script de bootstrap para desplegar la plataforma base (Cilium, Longhorn, metrics-server, Foundation, ArgoCD y Vault). El edge es el
 # Gateway de Istio (Traefik retirado: cleanup_legacy_traefik elimina sus restos del cluster). Redis ya no se instala aquí: es un componente GitOps (Application redis, wave 06).
 # Ejecutar desde la raíz del repositorio: ./k8s/bootstrap/bootstrap.sh
 
@@ -12,12 +12,16 @@ set -e  # Detener el script si cualquier comando falla
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo "$(pwd)")"
 cd "$REPO_ROOT"
 
-FOUNDATION_PATH="k8s/bootstrap/00-foundation"
-CILIUM_VALUES="k8s/bootstrap/01-cilium/cilium-values.yaml"
+FOUNDATION_PATH="k8s/bootstrap/03-foundation"
+CILIUM_VALUES="k8s/bootstrap/00-cilium/cilium-values.yaml"
 CILIUM_VERSION="${CILIUM_VERSION:-1.20.5}"
-ARGOCD_VALUES="k8s/bootstrap/02-argocd/argocd-values.yaml"
-ARGOCD_NETPOL="k8s/bootstrap/02-argocd/argocd-network-policy.yaml"
-ROOT_APP="k8s/bootstrap/03-platform-orchestration/root-app-of-apps.yaml"
+LONGHORN_VALUES="k8s/bootstrap/01-storage-provisioner/longhorn-values.yaml"
+LONGHORN_VERSION="${LONGHORN_VERSION:-1.13.1}"
+METRICS_SERVER_VALUES="k8s/bootstrap/02-metrics-server/metrics-server-values.yaml"
+METRICS_SERVER_VERSION="${METRICS_SERVER_VERSION:-3.14.0}"
+ARGOCD_VALUES="k8s/bootstrap/04-argocd/argocd-values.yaml"
+ARGOCD_NETPOL="k8s/bootstrap/04-argocd/argocd-network-policy.yaml"
+ROOT_APP="k8s/bootstrap/05-platform-orchestration/root-app-of-apps.yaml"
 
 NAMESPACE_ARGOCD="argocd"
 NAMESPACE_VAULT="secrets-manager"
@@ -446,6 +450,16 @@ if [ ! -f "$CILIUM_VALUES" ]; then
     exit 1
 fi
 
+if [ ! -f "$LONGHORN_VALUES" ]; then
+    log_error "No se encontró el archivo de valores para Longhorn: $LONGHORN_VALUES"
+    exit 1
+fi
+
+if [ ! -f "$METRICS_SERVER_VALUES" ]; then
+    log_error "No se encontró el archivo de valores para metrics-server: $METRICS_SERVER_VALUES"
+    exit 1
+fi
+
 if [ ! -f "$ARGOCD_VALUES" ]; then
     log_error "No se encontró el archivo de valores para ArgoCD: $ARGOCD_VALUES"
     exit 1
@@ -495,9 +509,83 @@ kubectl wait --for=condition=Ready node --all --timeout=300s
 log_success "Cilium instalado correctamente."
 
 # ============================================
-# Fase 1: Foundation (Kustomize)
+# Fase 1: Longhorn (storage provisioner) — Helm directo, antes de
+# Foundation: los componentes hacen PVCs desde t=0 y los values no
+# declaran storageClassName → dependen del default del cluster.
 # ============================================
-log_info "=== FASE 1: Aplicando Foundation (Namespaces, NetworkPolicies, StorageClass, etc.) ==="
+log_info "=== FASE 1: Instalando Longhorn (storage provisioner) ==="
+
+# Un solo default: si otro SC (p. ej. `standard` de minikube) lleva la
+# marca is-default-class se le quita antes de instalar — dos defaults
+# hacen ambigua la resolución de los PVC. (Se detecta por la etiqueta
+# "(default)" que imprime kubectl get sc.) Longhorn queda como default
+# vía persistence.defaultClass en sus values.
+existing_default_sc="$(kubectl get sc 2>/dev/null | awk '/\(default\)/ {print $1}' | grep -v '^longhorn' || true)"
+if [ -n "$existing_default_sc" ]; then
+    log_warning "StorageClasses default ajenos a Longhorn: $(echo "$existing_default_sc" | tr '\n' ' '). Se les quita la marca."
+    for sc in $existing_default_sc; do
+        kubectl annotate sc "$sc" storageclass.kubernetes.io/is-default-class- storageclass.beta.kubernetes.io/is-default-class- >/dev/null 2>&1 || true
+    done
+fi
+
+if ! helm repo list 2>/dev/null | grep -q '^longhorn[[:space:]]'; then
+    log_info "Agregando repositorio longhorn..."
+    helm repo add longhorn https://charts.longhorn.io
+    helm repo update
+fi
+
+# Prerequisito de nodo: iscsid activo (open-iscsi). Sin él el
+# preUpgradeChecker del chart aborta el upgrade con error legible.
+log_info "Ejecutando: helm upgrade --install longhorn longhorn/longhorn --version $LONGHORN_VERSION --namespace longhorn-system --create-namespace -f $LONGHORN_VALUES --wait"
+helm upgrade --install longhorn longhorn/longhorn \
+    --version "$LONGHORN_VERSION" \
+    --namespace longhorn-system \
+    --create-namespace \
+    -f "$LONGHORN_VALUES" \
+    --wait --timeout 10m
+log_success "Longhorn instalado correctamente."
+
+# ============================================
+# Fase 2: metrics-server — Helm directo, antes de Foundation.
+# Expone v1beta1.metrics.k8s.io (kubectl top, HPA futuros).
+# ============================================
+log_info "=== FASE 2: Instalando metrics-server ==="
+
+# Si el APIService ya existe y NO lo instaló este script (addon del
+# distro: k3s, microk8s, minikube addon), no se adopta — mismo criterio
+# que con el Cilium ajeno.
+if kubectl get apiservice v1beta1.metrics.k8s.io &>/dev/null && ! helm status metrics-server -n kube-system &>/dev/null; then
+    log_warning "Ya existe v1beta1.metrics.k8s.io (metrics-server del distro). Se omite la instalación Helm."
+else
+    if ! helm repo list 2>/dev/null | grep -q '^metrics-server[[:space:]]'; then
+        log_info "Agregando repositorio metrics-server..."
+        helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
+        helm repo update
+    fi
+
+    log_info "Ejecutando: helm upgrade --install metrics-server metrics-server/metrics-server --version $METRICS_SERVER_VERSION --namespace kube-system -f $METRICS_SERVER_VALUES --wait"
+    helm upgrade --install metrics-server metrics-server/metrics-server \
+        --version "$METRICS_SERVER_VERSION" \
+        --namespace kube-system \
+        -f "$METRICS_SERVER_VALUES" \
+        --wait --timeout 5m
+fi
+
+# El APIService tarda unos segundos en pasar a Available tras el deploy.
+for _ in $(seq 1 30); do
+    kubectl get apiservice v1beta1.metrics.k8s.io -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null | grep -q True && break
+    sleep 2
+done
+if kubectl get apiservice v1beta1.metrics.k8s.io -o jsonpath='{.status.conditions[?(@.type=="Available")].status}' 2>/dev/null | grep -q True; then
+    log_success "metrics-server disponible (kubectl top funcional)."
+else
+    log_warning "v1beta1.metrics.k8s.io aún no está Available; kubectl top tardará en responder."
+fi
+
+# ============================================
+# Fase 3: Foundation (Kustomize)
+# ============================================
+log_info "=== FASE 3: Aplicando Foundation (Namespaces, NetworkPolicies, StorageClass, etc.) ==="
 kubectl apply -k "$FOUNDATION_PATH"
 log_success "Foundation aplicada correctamente."
 
@@ -508,9 +596,9 @@ kubectl apply -f "$ARGOCD_NETPOL"
 log_success "Políticas de red de arranque aplicadas."
 
 # ============================================
-# Fase 2: ArgoCD
+# Fase 4: ArgoCD
 # ============================================
-log_info "=== FASE 2: Instalando ArgoCD ==="
+log_info "=== FASE 4: Instalando ArgoCD ==="
 
 # Agregar repositorio de ArgoCD si no está presente
 if ! helm repo list | grep -q "argo"; then
@@ -540,9 +628,9 @@ kubectl wait --for=condition=ready --timeout=180s -n "$NAMESPACE_ARGOCD" pod -l 
 }
 
 # ============================================
-# Fase 3: Plataforma GitOps + Vault
+# Fase 5: Plataforma GitOps + Vault
 # ============================================
-log_info "=== FASE 3: Aplicando App of Apps e inicializando Vault ==="
+log_info "=== FASE 5: Aplicando App of Apps e inicializando Vault ==="
 
 cleanup_legacy_traefik
 

@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/bootstrap/03-platform-orchestration # Apunta a su misma carpeta
+    path: k8s/bootstrap/05-platform-orchestration # Apunta a su misma carpeta
     directory:
       recurse: true
       exclude: "root-app-of-apps.yaml"         # Evita que ArgoCD se lea a sí mismo en bucle

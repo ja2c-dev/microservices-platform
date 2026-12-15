@@ -100,20 +100,21 @@ graph TD
 | Kubernetes | Minikube v1.38.1+ (cluster local)                                                                                         |
 | Recursos recomendados | 8‑12 CPUs, 20-28 GB RAM, 100 GB disco                                                                                     |
 | Herramientas | kubectl v1.34.1+, helm v3.18.3+, docker (para Minikube driver)                                                            |
-| Addons de Minikube | dashboard, metrics-server, registry, storage-provisioner, default-storageclass, ingress (opcional, porque usamos Traefik) |
+| Addons de Minikube | Ninguno obligatorio: metrics-server y el provisioner los instala `bootstrap.sh` por Helm (dashboard/registry/ingress opcionales) |
 
 ### 🔧 Configuración inicial de Minikube
 
 ```bash
 minikube start --cpus=12 --memory=32768 --disk-size=100g --driver=docker --cni=false
 minikube start --cpus=8 --memory=20480 --disk-size=100g --driver=docker --cni=false
-minikube addons enable metrics-server
-minikube addons enable storage-provisioner
+# metrics-server y el provisioner de storage los instala bootstrap.sh por Helm
+# (bootstrap/02-metrics-server/ y bootstrap/01-storage-provisioner/): no actives
+# los addons de minikube para no duplicarlos.
 ```
 
 **Importante:** Asegúrate de que el driver docker esté correctamente instalado y que tu usuario tenga permisos para ejecutar docker sin sudo.
 
-**CNI:** el cluster se crea **sin CNI** (`--cni=false`). `bootstrap.sh` instala Cilium por Helm en `kube-system` (values en `k8s/bootstrap/01-cilium/cilium-values.yaml`, con `cni.exclusive: false` por istio-cni) y `bootstrap-uninstall.sh` lo desinstala (`KEEP_CILIUM=true` lo conserva). Si el cluster ya trae otro Cilium (p. ej. `--cni=cilium`), `bootstrap.sh` aborta: recréalo sin CNI. En otras distribuciones aplica lo mismo, cluster sin CNI (k3s: `--flannel-backend=none --disable-network-policy`).
+**CNI:** el cluster se crea **sin CNI** (`--cni=false`). `bootstrap.sh` instala Cilium por Helm en `kube-system` (values en `k8s/bootstrap/00-cilium/cilium-values.yaml`, con `cni.exclusive: false` por istio-cni) y `bootstrap-uninstall.sh` lo desinstala (`KEEP_CILIUM=true` lo conserva). Si el cluster ya trae otro Cilium (p. ej. `--cni=cilium`), `bootstrap.sh` aborta: recréalo sin CNI. En otras distribuciones aplica lo mismo, cluster sin CNI (k3s: `--flannel-backend=none --disable-network-policy`).
 
 ## 3. Estructura de Directorios
 

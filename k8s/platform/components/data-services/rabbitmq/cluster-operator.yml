@@ -2,7 +2,7 @@
 # intencionadamente COMENTADO. Upstream lo crea como "rabbitmq-system"; aquí
 # todas las referencias se reescriben a data-services, pero el namespace NO
 # debe ser gestionado por esta Application: data-services lo crea Foundation
-# (bootstrap/00-foundation) y es compartido por redis/postgres/pgadmin.
+# (bootstrap/03-foundation) y es compartido por redis/postgres/pgadmin.
 # Si esta Application lo gestionara, su finalizer de ArgoCD cascadearía el
 # borrado de TODO el namespace —bases de datos incluidas— al eliminar rabbitmq.
 # Al actualizar este bundle desde upstream: mantener este bloque comentado y

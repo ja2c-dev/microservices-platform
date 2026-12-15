@@ -1,0 +1,50 @@
+# Longhorn (storage provisioner) instalado por bootstrap.sh con
+# `helm upgrade --install longhorn longhorn/longhorn` en longhorn-system,
+# ANTES de Foundation: los componentes hacen PVCs desde t=0 y necesitan
+# un StorageClass default (k0s/kubeadm/microk8s no traen provisioner;
+# k3s trae local-path pero esta plataforma estandariza en Longhorn).
+# Claves NO VERIFICADO contra la versión fijada (helm show values longhorn/longhorn --version <v>).
+#
+# Prerequisito de nodo: open-iscsi instalado y `iscsid` activo
+# (apt install open-iscsi / dnf install iscsi-initiator-utils). En minikube
+# el contenedor ya lo trae. Sin iscsid los volúmenes quedan en attaching.
+# Longhorn también exige ext4/xfs en el nodo para el data path.
+persistence:
+  # El PVC de la plataforma (prometheus.storageSpec, grafana, etc.) no
+  # declara storageClassName → depende del default del cluster.
+  # bootstrap.sh desmarca cualquier otro default (p. ej. `standard` de
+  # minikube) antes de instalar para que no queden dos defaults.
+  defaultClass: true
+  # Single-node lab: 1 réplica por volumen. Subir a >=2 solo si el
+  # cluster crece a varios nodos (Longhorn replica entre nodos).
+  defaultClassReplicaCount: 1
+  defaultFsType: ext4
+
+# Réplica default para volúmenes creados por cualquier otro camino
+# (UI, API). Coherente con defaultClassReplicaCount del StorageClass.
+defaultSettings:
+  defaultReplicaCount: 1
+  # Data path por defecto del chart; documentado para no depender del
+  # default implícito. En minikube es /var/lib/longhorn dentro del nodo.
+  defaultDataPath: /var/lib/longhorn
+
+# Componentes CSI con réplicas acotadas al lab single-node. Los defaults
+# del chart son 3 réplicas por despliegue — exceso de pods sin HA real
+# en un solo nodo (las réplicas extra quedan Pending por anti-affinity).
+csi:
+  attacherReplicaCount: 1
+  provisionerReplicaCount: 1
+  resizerReplicaCount: 1
+  snapshotterReplicaCount: 1
+
+# UI de Longhorn: sin Ingress ni Service de borde. Acceso por port-forward:
+#   kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80
+# (mismo criterio que hubble-ui: sin auth propia, no se publica).
+ingress:
+  enabled: false
+
+# El checker de pre-upgrade (Job) valida iscsid/multipathd/NFS y aborta
+# el upgrade si el nodo no cumple — conviene dejarlo activo: falla rápido
+# y legible en lugar de volúmenes muertos en attaching.
+preUpgradeChecker:
+  jobEnabled: true

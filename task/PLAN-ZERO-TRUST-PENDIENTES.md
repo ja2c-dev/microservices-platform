@@ -504,13 +504,15 @@ PROMPT 1 (P0+P1: C2-01 → PSA → flips TLS)     ← CERRADO
 PROMPT 2 (P2: auth de UIs + Kiali + Argo CD + unseal)   ← CERRADO
         ↓
 PROMPT 2.5 (T13: flip Hubble + métricas + alerta DROPs + CNP de relay
-            [+ TLS opcional del canal relay↔UI])
+            [+ TLS del canal relay↔UI])   ← CERRADO (values de 00-cilium +
+            config/cilium/: hubble-monitors, drop-alerts, CNP de relay)
         ↓
-PROMPT 3 (P3: waypoints + AuthorizationPolicy fase 1)
+PROMPT 3 (P3: waypoints + AuthorizationPolicy fase 1)   ← ACTUALIZADO 15-12:
+            baseline CCNP ya cubre HBONE para los pods del waypoint, Hubble ya
+            activo (evidencia del canary), numeración bootstrap nueva
         ↓
-re-escaneo (se espera T13 → CERRADO, pilar 4 "Monitoreo y auditoría continua" sin la
-nota "Hubble deshabilitado por decisión de proyecto"; nueva política en el inventario:
-la CNP de relay en config/cilium/)
+re-escaneo (pilar 3: AuthorizationPolicy + waypoints en el inventario →
+C3-01 CERRADO si los criterios se cumplen)
 ```
 
 
@@ -520,45 +522,79 @@ la CNP de relay en config/cilium/)
 
 ```text
 CONTEXTO
-Istio ambient con ztunnel L4 (PERMISSIVE) en 11 namespaces. Escaneo del 13-12-2026:
-0 PeerAuthentication, 0 AuthorizationPolicy, 0 waypoints en todo el repo. Consecuencia
-estructural verificada en runtime (config/ambient-enrollment/ambient-dataplane-baseline-
-ccnp.yaml, comentarios con cilium monitor 2026-12-12): el tráfico meshed llega por
-HBONE (dst pod:15008) y la identidad de origen queda INVISIBLE para Cilium — la
-allowlist por identidad degenera a puerto (trade-off C1-01: cualquier pod host-network
-del nodo alcanza puertos de servicio). El 100% zero-trust exige autorización L7.
+Istio ambient con ztunnel L4 (PERMISSIVE) en 11 namespaces (matriz en
+config/ambient-enrollment/namespaces-add-ambient-labels.yaml). Estado actual:
+0 PeerAuthentication, 0 AuthorizationPolicy, 0 waypoints en todo el repo — sigue
+siendo la brecha central (C3-01). Consecuencia estructural verificada en runtime
+(config/ambient-enrollment/ambient-dataplane-baseline-ccnp.yaml, comentarios con
+cilium monitor 2026-12-12): el tráfico meshed llega por HBONE (dst pod:15008) y
+la identidad de origen queda INVISIBLE para Cilium — la allowlist por identidad
+degenera a puerto (trade-off C1-01).
+YA DISPONIBLE (PROMPT 2.5 ejecutado): Hubble activo con métricas
+flow/dns/drop/tcp/port-distribution/icmp (:9965), relay/UI operativos, CNP de
+contención de relay y alerta de DROPs en config/cilium/; métricas istio_tcp_* ya
+scrapeadas (config/istio/istio-monitors.yaml). TLS de aplicación vigente
+(PROMPT 1): Vault HTTPS+CA, PG hostssl, Redis TLS — el waypoint no los termina
+(policy TCP sobre principals+puertos; el TLS de app sigue end-to-end).
 
 OBJETIVO — fase 1 quirúrgica, SOLO dos flujos (los de mayor materialidad):
   1. ESO/VCO → Vault:8200 (el flujo de credenciales)
   2. clientes → PostgreSQL:5432 y Redis:6379 (los flujos de datos)
 
 DISEÑO
-  a) Crea un waypoint proxy POR NAMESPACE para los namespaces implicados
-     (secrets-manager, data-services), anuncia los servicios afectados con el label
-     istio.io/use-waypoint. NO waypoints "de todo el namespace": solo los servicios
-     vault, postgres y redis.
-  b) AuthorizationPolicy sobre cada servicio anunciado, source principals EXACTOS
-     (identidades SPIFFE de los service accounts reales de ESO, VCO, GitLab, etc.).
-  c) Verifica el efecto en las métricas: los contadores istio_tcp_* deben distinguir
-     ahora allowed/denied por identidad en ztunnel/waypoint.
-  d) La capa CNP NO se toca en esta fase (sigue siendo la barrera de puerto/red).
+  a) Waypoint proxy POR NAMESPACE en secrets-manager y data-services:
+     - Gateway API: kind Gateway, gatewayClassName istio-waypoint, label
+       istio.io/waypoint-for: service — istiod despliega el pod del waypoint
+       dentro del namespace. Verificar gatewayClassName real contra el clúster
+       (kubectl get gatewayclass) antes de escribir el recurso.
+     - Label istio.io/use-waypoint: <nombre> SOLO en los Services vault,
+       postgres y redis. NO waypoints "de todo el namespace".
+  b) AuthorizationPolicy por flujo, targetRefs al Gateway del waypoint, source
+     principals SPIFFE EXACTOS (cluster.local/ns/<ns>/sa/<sa>). Verificar el
+     trustDomain real y los serviceAccounts vivos de ESO, VCO y los clientes de
+     datos (GitLab, microservicios) ANTES de escribirlos — OJO: el VCO usa el SA
+     default de secrets-manager (ver vault_seed_auth de bootstrap.sh).
+  c) El pod del waypoint es un workload NUEVO en un namespace con default-deny.
+     La CCNP ambient-dataplane-baseline (selector = label del namespace) ya le
+     cubre probes del kubelet, HBONE :15008 y captura :15001 → no necesita CNP
+     para el dataplane. SOLO si no arranca (xDS/SDS a istiod:15012 o DNS
+     rechazados — verificar con `kubectl exec -n kube-system ds/cilium --
+     hubble observe --verdict DROPPED`): archivo NUEVO
+     config/ambient-enrollment/waypoints-*-network-policy.yaml con el egress
+     mínimo documentado. PROHIBIDO tocar las CNPs existentes.
+  d) Ubicación GitOps: config/istio/ (añadir a su kustomization) o carpeta
+     nueva con su wrapper Application en bootstrap/05-platform-orchestration/
+     siguiendo el patrón NN-config-*.yaml (verificar el wrapper de config-istio
+     existente y su sync-wave).
+  e) El denied de un waypoint NO aparece como drop de Cilium (la pierna HBONE
+     sí está ALLOWED): se ve en los logs del pod waypoint y en las métricas
+     istio_tcp_* (allowed/denied por destination principal). Hubble sirve para
+     confirmar que el flujo llega al waypoint y no directo al backend.
+  f) PSA: el pod del waypoint lo crea istiod dentro del namespace (enforce:
+     baseline) — verificar que arranca sin violaciones PSA en eventos.
 
 RESTRICCIONES CRÍTICAS
   - PROHIBIDO PeerAuthentication STRICT (regla permanente documentada en
-    namespaces-add-ambient-labels.yaml:32-35: el apiserver no está meshed y rompe
-    los webhooks de admission de cert-manager y security).
-  - El waypoint añade un salto L7: haz rollout canary de UN servicio (vault) primero,
-    verifica ESO/VCO operativos (los ExternalSecrets pasan a Ready), luego continua.
+    namespaces-add-ambient-labels.yaml:32-35: el apiserver no está meshed y
+    rompe los webhooks de admission de cert-manager y security).
+  - El waypoint añade un salto L7: canary de UN servicio (vault) primero,
+    verifica ESO/VCO operativos (los ExternalSecrets pasan a Ready), luego
+    continúa con postgres y redis.
+  - No tocar CNPs/NPs/CCNP existentes ni config/ambient-enrollment/ salvo la
+    excepción documentada del punto c).
   - Nada de esto puede romper el plano de recuperación: argocd e istio-system
     permanecen fuera de cualquier cambio.
+  - Todo en Git (App of Apps): cero recursos aplicados a mano.
 
 CRITERIOS DE ACEPTACIÓN
-  Un pod de prueba con SA NO autorizado en secrets-manager NO alcanza vault:8200
-  (connection reset / authorization denied en logs del waypoint), aunque la CNP
+  Un pod de prueba con SA NO autorizado en secrets-manager NO alcanza
+  vault:8200 (connection reset / denied en logs del waypoint), aunque la CNP
   permita el puerto.
-  ESO/VCO → Vault: ExternalSecrets en estado Ready; VCO reconcile sin errores.
-  clientes→PG/Redis: GitLab operativo (verify-full / TLS según fase P1).
-  kubectl get istio -n istio-system (o equivalentes) muestra waypoints healthy.
+  ESO/VCO → Vault: ExternalSecrets Ready; VCO reconcile sin errores.
+  clientes→PG/Redis: GitLab operativo (verify-full / TLS según P1).
+  kubectl get gateway -A → waypoints PROGRAMMED; pods Running, 0 violaciones PSA.
+  hubble observe confirma que el flujo llega al waypoint (no directo al backend);
+  istio_tcp_* distingue allowed/denied por principal.
 ```
 
 ---
@@ -570,12 +606,12 @@ PROMPT 1 (P0+P1: C2-01 → PSA → flips TLS)     ← CERRADO
         ↓
 PROMPT 2 (P2: auth de UIs + Kiali + Argo CD + unseal)   ← CERRADO
         ↓
-PROMPT 2.5 (T13: flip Hubble + métricas + alerta DROPs)
+PROMPT 2.5 (T13: flip Hubble + métricas + alerta DROPs)   ← CERRADO
         ↓
-PROMPT 3 (P3: waypoints + AuthorizationPolicy fase 1)
+PROMPT 3 (P3: waypoints + AuthorizationPolicy fase 1)   ← ACTUALIZADO 15-12
         ↓
-re-escaneo (se espera T13 → CERRADO, pilar 4 "Monitoreo y auditoría continua" sin la
-nota "Hubble deshabilitado por decisión de proyecto")
+re-escaneo (pilar 3 "autorización L7" cierra C3-01; T13 ya CERRADO: Hubble
+activo, sin la nota "deshabilitado por decisión de proyecto")
 ```
 
 ---

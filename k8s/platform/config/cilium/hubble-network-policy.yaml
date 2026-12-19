@@ -1,3 +1,44 @@
+# Contención de hubble-ui — PROMPT 3 Fase 5. Mismo criterio que
+# hubble-relay-allow-ui-only: la UI no autentica (cualquiera que llegue a
+# :8081 ve el mapa completo de flujos del clúster) y kube-system no tiene
+# default-deny → esta CNP es la única barrera. Por eso NO existe IngressRoute
+# ni se publica: la ruta del operador es `kubectl port-forward`, que llega al
+# pod como entidad `host`.
+#
+# ÚNICA puerta host tolerada fuera de ambient-enrollment/03-probe-exceptions
+# (check-cnp-doors: excepción endurecida = fromEntities host CON toPorts y
+# solo este puerto). Cubre dos consumidores que llegan como `host`:
+#   - sondas httpGet del kubelet → :8081
+#   - kubectl port-forward del operador → :8081
+# VERIFICADO upstream cilium 1.20.5 (versión fijada por bootstrap.sh):
+# deployment hubble-ui → labels k8s-app=hubble-ui, containerPort 8081.
+#
+# policyTypes [Ingress] explícito: el egress queda fuera de scope — la UI
+# habla con hubble-relay:4245 y DNS sin enumerar (criterio del fichero relay:
+# restringir egress exige entidades host/remote-node y no compensa).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hubble-ui-allow-probe-zero-trust
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s-app: hubble-ui
+  policyTypes:
+    - Ingress
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+
+---
+
 # Contención de hubble-relay — PROMPT 2.5 FASE D. relay no autentica a sus
 # clientes: cualquiera que alcance :4245 streamea TODOS los flujos del cluster
 # (DNS, identidades, mapa de dependencias). kube-system no tiene default-deny,
@@ -17,7 +58,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hubble-relay-allow-ui-only
+  name: hubble-relay-allow-ui-zero-trust
   namespace: kube-system
   labels:
     part-of: microservices-platform

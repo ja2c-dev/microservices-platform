@@ -14,14 +14,14 @@ labels:
 # Orden dentro de la Application (argocd.argoproj.io/sync-wave por recurso):
 #   0 → 02-istiod-xds-allow-ccnp (xDS a istiod:15012) + 03-probe-exceptions
 #       (única puerta host → puertos de sonda) — ANTES del flip.
-#   5 → namespaces-add-ambient-labels.yaml (quita dataplane-mode=ambient,
-#       añade istio-injection=enabled vía SSA con el mismo field manager).
+#   5 → namespaces-add-ambient-labels.yaml (declara istio-injection=enabled;
+#       en recreación los ns nacen sin label ambient — nada que retirar).
 #   6 → 04-mesh-security.yaml (PeerAuthentication PERMISSIVE + AP L7 redis/
 #       rabbitmq) — solo cuando los peers ya llevan sidecar.
 # Eliminados: ambient-dataplane-baseline-ccnp + 20 *-required-from-enrollment
 # (los pods sidecar vuelven a tener identidad; el peaje ambient ya no aplica).
 resources:
-  - 02-istiod-xds-allow-ccnp.yaml
-  - 03-probe-exceptions.yaml
-  - namespaces-add-ambient-labels.yaml
-  - 04-mesh-security.yaml
+  - 00-istiod-xds-allow-ccnp.yaml
+  - 00-probe-exceptions.yaml
+  - 01-namespaces-add-ambient-labels.yaml
+  - 02-mesh-security.yaml

@@ -1,0 +1,72 @@
+# 1. Creación del Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: identity
+  labels:
+    part-of: microservices-platform
+    # T-01: barrera de admisión PSA (audit/warn también activos).
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/audit-version: latest
+    pod-security.kubernetes.io/warn: baseline
+    pod-security.kubernetes.io/warn-version: latest
+---
+# 2. Presupuesto de Recursos (ResourceQuota)
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: identity-quota
+  namespace: identity
+spec:
+  hard:
+
+    requests.cpu: "500m"
+    requests.memory: "500Mi"
+    
+    # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
+    # security aloja Trivy Operator y herramientas de escaneo que pueden tener picos.
+    limits.cpu: "1000m"
+    limits.memory: "1Gi"
+
+    pods: "10"
+---
+# 3. Límites por Defecto por Pod (LimitRange)
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: identity-limits
+  namespace: identity
+spec:
+  limits:
+  - type: Container
+    # --- SAFETY NET (Si un chart NO trae recursos definidos) ---
+    default:
+      cpu: "500m"
+      memory: "1Gi"
+    defaultRequest:
+      cpu: "100m"
+      memory: "256Mi"
+
+    max:
+      cpu: "1"
+      memory: "1Gi"
+
+    min:
+      cpu: "250m"
+      memory: "125Mi"
+---
+# 4. Aislamiento de Red (Default Deny All)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+spec:
+  podSelector: {} # Afecta a todos los pods DENTRO de 'security'
+  policyTypes:
+  - Ingress
+  - Egress

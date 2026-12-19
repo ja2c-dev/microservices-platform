@@ -17,6 +17,7 @@ resources:
   - namespaces/repositories.yaml
   - namespaces/security.yaml
   - namespaces/secrets-manager.yaml
+  - namespaces/identity.yaml
 
   # ==========================================
   # Políticas de red clusterwide (Cilium)

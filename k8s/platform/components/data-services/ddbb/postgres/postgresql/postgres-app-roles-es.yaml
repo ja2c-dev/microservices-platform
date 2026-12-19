@@ -1,4 +1,6 @@
-# Credenciales de los roles de aplicación de Postgres (gitlab/sonarqube/nexus).
+# Credenciales de los roles de aplicación de Postgres (gitlab/sonarqube/nexus/pgadmin).
+# ZT-23: pgadmin-db-credentials es el rol DEDICADO de pgAdmin — deja de
+# compartir la credencial del superusuario `postgres`.
 # Viven en data-services porque los roles de CNPG solo pueden leer secrets de SU namespace;
 # los consumidores (sonarqube-jdbc, nexus-database) viven en devops-tools.
 # PROMPT 3 (H-04): gitlab deja de usar la contraseña del superusuario — rol con
@@ -64,4 +66,25 @@ spec:
     - secretKey: password
       remoteRef:
         key: secret/data/platform/databases/nexus
+        property: password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pgadmin-db-credentials
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: pgadmin-db-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/databases/pgadmin
         property: password

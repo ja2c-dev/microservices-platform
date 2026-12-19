@@ -19,8 +19,9 @@ spec:
       remoteRef:
         key: secret/data/platform/tools/pgadmin
         property: password
-    # 2. TRAE LA MISMA CONTRASEÑA DE POSTGRES (Réplica Distribuida)
+    # 2. Contraseña del rol DEDICADO pgadmin en Postgres (ZT-23): ya no
+    # comparte la credencial del superusuario `postgres`.
     - secretKey: POSTGRES_PASSWORD
       remoteRef:
-        key: secret/data/platform/databases/postgres # <--- EL MISMO PATH QUE ANTES
+        key: secret/data/platform/databases/pgadmin
         property: password

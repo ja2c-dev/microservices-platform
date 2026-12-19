@@ -434,3 +434,24 @@ kubectl delete namespace event-management monitoring security devops-tools ingre
 **Recursos:**
 - Fijar requests y limits realistas segÃºn pruebas de carga.
 - Usar HorizontalPodAutoscaler para componentes que lo soporten.
+
+## 12. Regla de nacimiento de políticas de red (ZT-42)
+
+Toda `CiliumNetworkPolicy`/`CiliumClusterwideNetworkPolicy` nueva **nace
+cumpliendo** estas reglas; se auditan en CI con
+`platform/ci/check-cnp-doors.py`:
+
+- **Sin puertas de nodo fuera del fichero de sondas.** `fromEntities`/
+  `toEntities` con `host`, `remote-node`, `world` o `cluster` solo viven en
+  `config/ambient-enrollment/00-probe-exceptions.yaml` (sondas kubelet) o con
+  entrada justificada en `platform/ci/doors-allowlist.yaml`.
+- **Si el workload tiene sondas kubelet, su CNP nace acompañada** de la
+  `probe-exception-<ns>` correspondiente en `00-probe-exceptions.yaml` (o la
+  entrada existente se amplía con su puerto).
+- **Prohibido siempre:** `ANY-PEER`, CIDR `169.254.x.x`, puertos `15001`/
+  `15008`, `toEntities: cluster` y ficheros `*-required-from-enrollment`.
+- **El allowlist es evidencia, no un bypass:** cada entrada lleva `reason` y,
+  si es transitoria, `pending:` con la tarea que la elimina (p.ej. ZT-03).
+
+Ejecución local: `python k8s/platform/ci/check-cnp-doors.py --verbose`
+(requiere `pip install pyyaml`).

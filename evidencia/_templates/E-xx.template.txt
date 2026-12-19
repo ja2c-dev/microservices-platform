@@ -1,0 +1,20 @@
+EVIDENCIA: E-<nn> — <título del hallazgo>
+TAREA ZT: ZT-<xx>        FASE: <0-4>        COMPUERTA: <G0-G3>
+ESTADO: <VERIFICADO | PENDIENTE-RUNTIME | NO-APLICA | FALLIDO>
+FECHA: <YYYY-MM-DD>      CLUSTER: minikube platform (<contexto>)
+
+== Qué se verifica ==
+<condición que el plan exige para este hallazgo>
+
+== Comando(s) ==
+$ <comando exacto ejecutado>
+
+== Salida (extracto) ==
+<salida real recortada a lo relevante>
+
+== Esperado vs obtenido ==
+Esperado:  <criterio>
+Obtenido:  <resultado>
+
+== Notas ==
+<limitaciones, follow-ups, enlaces a E-xx relacionadas>

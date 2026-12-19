@@ -20,7 +20,8 @@ serverDefinitions:
       Name: "PostgreSQL - data-services"
       Group: "Servers"
       Port: 5432
-      Username: "postgres"
+      # ZT-23: rol dedicado (pg_read_all_stats + CREATEDB), no superusuario.
+      Username: "pgadmin"
       Host: "postgres-rw.data-services.svc.cluster.local"
       # F3: verify-full con el CA del ConfigMap platform-ca (trust-manager)
       SSLMode: "verify-full"

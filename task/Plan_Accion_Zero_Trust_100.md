@@ -132,7 +132,7 @@ Cada tarea tiene identificador, acción, artefactos, verificación, evidencia, p
 |---|---|---|---|---|---|---|
 | ZT-23 | Rol propio para pgAdmin; eliminar el superusuario de su ExternalSecret | `pgadmin-es.yaml`, `postgres-app-init-job.yaml` | Login de pgAdmin; acceso denegado a otras DB | E-30 | P1 | S |
 | ZT-24 | Retirar el superusuario de todos los clientes; rotarlo y dejarlo solo para CNPG | `postgres-es.yaml`, clientes | `\c` denegado entre DB | E-30 | P1 | M |
-| ZT-25 | Rotación del log de auditoría de Vault (logrotate copytruncate o CronJob) y prueba del fail-closed | `vault-values.yaml` | Tamaño acotado; Vault healthy | E-31 | P1 | S |
+| ZT-25 | Rotación del log de auditoría de Vault (logrotate copytruncate o CronJob) y prueba del fail-closed — **DESCARTADA (decisión del usuario, 19-dic-2026):** plataforma de lab efímera que no corre 6 meses continua; el PVC `audit` de 2Gi basta. Si algún día se llenara, el síntoma es fail-closed evidente y se reactivaría esta tarea | `vault-values.yaml` | Tamaño acotado; Vault healthy | E-31 | P1 | S |
 | ZT-26 | Cifrado etcd en reposo (KMS o secret box) | configuración del apiserver de minikube | `etcdctl` no muestra secretos en claro | E-32 | P2 | M |
 | ZT-27 | Censo de secretos en Git y migración a Vault/ESO | todo el repo | `grep` de contraseñas; 0 secretos en claro | E-32 | P2 | M |
 | ZT-28 | Copias de seguridad y restauración probadas de Vault, PostgreSQL y etcd | runbook | Restauración en un clúster de prueba | E-42 | P2 | L |
@@ -252,7 +252,7 @@ Objetivo: que el flip se pueda aplicar y que exista evidencia.
 Objetivo: cerrar los bypasses de identidad y segmentar el mesh y el sistema.
 
 - ZT-03, ZT-04, ZT-05, ZT-09, ZT-10, ZT-11, ZT-12, ZT-13, ZT-14, ZT-23, ZT-25, ZT-33, ZT-42, ZT-49.
-- Compuerta G1: 0 puertas host fuera del fichero de sondas; `istio-system` y `kube-system` con default-deny; pgAdmin con rol propio; auditoría de Vault rotada; recreate de prueba con censo `2/2`.
+- Compuerta G1: 0 puertas host fuera del fichero de sondas; `istio-system` y `kube-system` con default-deny; pgAdmin con rol propio; auditoría de Vault rotada (excluida — ZT-25 descartada por decisión del usuario); recreate de prueba con censo `2/2`.
 
 ### Fase 2 — Criptografía, datos y admisión (días 31-90)
 

@@ -70,6 +70,11 @@ spec:
                 secretKeyRef:
                   name: nexus-db-credentials
                   key: password
+            - name: APP_PASS_PGADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: pgadmin-db-credentials
+                  key: password
           command: ["/bin/sh", "-e", "-c"]
           args:
             - |
@@ -89,6 +94,17 @@ spec:
               SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_name', :'app_pass')
               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_name') \gexec
               ALTER ROLE :"app_name" LOGIN PASSWORD :'app_pass';
+              SQL
+
+              # ZT-23: rol pgadmin propio. pg_read_all_stats da visibilidad de
+              # administración sin superuser; CREATEDB permite gestionar BBDD
+              # desde la UI. NO recibe ownership de las BBDD de aplicación.
+              psql -v ON_ERROR_STOP=1 --set=app_name=pgadmin --set=app_pass="$APP_PASS_PGADMIN" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_name', :'app_pass')
+              WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_name') \gexec
+              ALTER ROLE :"app_name" LOGIN PASSWORD :'app_pass';
+              ALTER ROLE :"app_name" CREATEDB;
+              GRANT pg_read_all_stats TO :"app_name";
               SQL
 
               psql -v ON_ERROR_STOP=1 --set=app_name=nexus --set=app_pass="$APP_PASS_NEXUS" <<'SQL'

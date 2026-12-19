@@ -278,6 +278,7 @@ seed() {
 
 seed secret/platform/databases/postgres    password="$(rand)"
 seed secret/platform/databases/gitlab     password="$(rand)" # H-04: rol gitlab propio
+seed secret/platform/databases/pgadmin    password="$(rand)" # ZT-23: rol pgadmin propio
 seed secret/platform/databases/redis      password="$(rand)"
 
 # ensure_key <path> <key>: crea la clave con valor aleatorio SOLO si falta

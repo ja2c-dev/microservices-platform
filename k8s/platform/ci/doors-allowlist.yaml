@@ -1,0 +1,48 @@
+# doors-allowlist.yaml — excepciones justificadas para check-cnp-doors.py.
+#
+# Cada entrada requiere `reason`. Dos categorías:
+#   * PERMANENTE: puerta estructural del diseño (edge ingress, forward DNS,
+#     DNS desde el nodo). Solo se revisa si cambia la topología.
+#   * `pending:` transitoria — puerta kubelet-sonda que vive aún en una CNP de
+#     componente; la compuerta G1 exige consolidarla en
+#     config/ambient-enrollment/00-probe-exceptions.yaml (ZT-03) y retirar
+#     la entrada de esta lista. Campos `ports` acotan el alcance.
+#
+# La única fuente de puertas de sonda sin entrada aquí es 00-probe-exceptions.
+entries:
+  # --- Puertas estructurales (permanentes) --------------------------------
+  - file: coredns-ingress-protection.yaml
+    entity: remote-node
+    reason: "N-19: DNS de nodos vecinos/SNAT en topologías multi-nodo; revisar con hubble en runtime"
+  - file: coredns-ingress-protection.yaml
+    entity: host
+    reason: "DNS desde procesos del nodo + sondas kubelet 8080/8181 (CCNP fundacional, previa a la consolidación)"
+  - file: kube-system-zero-trust.yaml
+    entity: host
+    reason: "ZT-11: forward DNS de coredns al resolver del nodo (resolv.conf minikube)"
+  - file: kube-system-zero-trust.yaml
+    entity: world
+    reason: "ZT-11: cubre upstream DNS externo si resolv.conf no apunta al nodo; candidato a reducir tras verificación runtime"
+  - file: istio-system-network-policy.yaml
+    entity: "*"
+    reason: "Edge ingress: world/remote-node/host → 80/443 es el punto de entrada declarado del gateway"
+
+  # --- Sondas kubelet en CNP de componente (pending ZT-03) -----------------
+  # Cada una de estas líneas host debe migrar a 00-probe-exceptions.yaml.
+  - {file: hubble-network-policy.yaml,         entity: host, pending: ZT-03, reason: "sonda/acceso host hubble-ui :8081"}
+  - {file: cert-manager-network-policy.yaml,   entity: host, pending: ZT-03, reason: "sonda kubelet cert-manager"}
+  - {file: trust-manager-network-policy.yaml,  entity: host, pending: ZT-03, reason: "sonda kubelet trust-manager"}
+  - {file: rabbitmq-network-policy.yaml,       entity: host, pending: ZT-03, reason: "sondas kubelet rabbitmq (3 reglas)"}
+  - {file: jenkins-network-policy.yaml,        entity: host, pending: ZT-03, reason: "sonda kubelet jenkins"}
+  - {file: sonarqube-network-policy.yaml,      entity: host, pending: ZT-03, reason: "sonda kubelet sonarqube"}
+  - {file: fluent-bit-network-policy.yaml,     entity: host, pending: ZT-03, reason: "sonda kubelet fluent-bit"}
+  - {file: opensearch-network-policy.yaml,     entity: host, pending: ZT-03, reason: "sonda kubelet opensearch"}
+  - {file: tempo-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet tempo"}
+  - {file: vault-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet vault"}
+  - {file: vco-network-policy.yaml,            entity: host, pending: ZT-03, reason: "sonda kubelet vault-config-operator"}
+  - {file: external-secret-network-policy.yaml, entity: host, pending: ZT-03, reason: "sonda kubelet ESO"}
+  - {file: kiali-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet kiali"}
+  - {file: mailpit-network-policy.yaml,        entity: host, pending: ZT-03, reason: "sonda kubelet mailpit"}
+  - {file: trivy-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet trivy"}
+  - {file: gitlab-network-policy.yaml,         entity: host, pending: ZT-03, reason: "sondas kubelet gitlab + webhook cert-manager :6080 (3 reglas)"}
+  - {file: prometheus-scrape-network-policy.yaml, entity: host, pending: ZT-03, reason: "scraping/probe desde el nodo (node-exporter)"}

@@ -9,8 +9,8 @@ metadata:
     platform.dev/stage: config
     platform.dev/group: secrets-manager
   annotations:
-    # Wave 121: netpol ambient + ServiceMonitor del VCO tras el despliegue de
-    # los componentes y ANTES del enrollment ambient (wave 200).
+    # Wave 121: CNP + ServiceMonitor del VCO tras el despliegue de los
+    # componentes y ANTES del flip a sidecar de los namespaces (wave 200).
     argocd.argoproj.io/sync-wave: "121"
   finalizers:
     - resources-finalizer.argocd.argoproj.io

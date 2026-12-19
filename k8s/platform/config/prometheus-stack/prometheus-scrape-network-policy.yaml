@@ -291,10 +291,11 @@ spec:
               protocol: TCP
 ---
 # Prometheus (UI/API): edge (HTTPRoute prometheus.dev.lab) llega al sidecar nginx
-# basic-auth del pod (9080) y Kiali (métricas del mesh) a la app (9090).
-# Las reglas de CNP se suman (unión) a las existentes. Grafana (datasource) y Tempo
-# (remote-write) no tienen regla de ingress hacia Prometheus en el repo: NO VERIFICADO si
-# el default-deny los bloquea — verificar en F5 y ampliar esta lista si hace falta.
+# basic-auth del pod (9080); Kiali (métricas del mesh), Grafana (datasource) y
+# Tempo (remote-write del metrics-generator) llegan a la app (9090).
+# Las reglas de CNP se suman (unión) a las existentes. PROMPT 3 (H-05): se
+# añadieron las reglas de Grafana y Tempo que estaban NO VERIFICADO — el
+# receptor remote-write queda acotado por identidad a estos principals.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -319,6 +320,12 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
             app.kubernetes.io/name: kiali
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: tempo
       toPorts:
         - ports:
             - port: "9090"

@@ -1,5 +1,7 @@
 # Config post-deploy del Vault Config Operator: scrape de Prometheus a
-# métricas (8443, kube-rbac-proxy). Compatibilidad ambient (webhooks
+# métricas (8443, kube-rbac-proxy). PROMPT 3: el peaje ambient del VCO fue
+# retirado con el flip a sidecar — los webhooks apiserver→VCO pasan por la
+# regla kube-apiserver de la CNP del componente.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

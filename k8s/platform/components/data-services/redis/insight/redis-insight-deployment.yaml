@@ -19,6 +19,8 @@ spec:
         app.kubernetes.io/name: redis-insight
         part-of: microservices-platform
     spec:
+      # PROMPT 3 (I-05): SA dedicado (identidad para redis-client-authz AP).
+      serviceAccountName: redis-insight
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

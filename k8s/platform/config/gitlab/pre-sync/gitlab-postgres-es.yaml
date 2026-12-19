@@ -16,5 +16,6 @@ spec:
   data:
     - secretKey: password
       remoteRef:
-        key: secret/data/platform/databases/postgres
+        # PROMPT 3 (H-04): credencial del rol `gitlab`, no del superusuario postgres.
+        key: secret/data/platform/databases/gitlab
         property: password

@@ -27,6 +27,11 @@ operator:
     part-of: microservices-platform
 
 trivy:
+  # PROMPT 3 (I-06): los scan jobs los genera el operador por reconciliación
+  # y el chart/CRD no expone campo para anotar sus pods — ya no hace falta:
+  # el mesh excluye TODOS los Jobs vía neverInjectSelector de istiod (label
+  # automática batch.kubernetes.io/job-name). Los scan jobs corren sin
+  # sidecar; verificar en runtime tras el flip.
   # Límites realistas para tus 28GB de clúster
   resources:
     requests:

@@ -67,7 +67,7 @@ prometheusExporter:
 # (keytool/openssl a .p12 + sonar.web.httpsKeyStore*). Requiere verificar que el
 # chart admite extraInitContainers/extraVolumes y el valor exacto de las keys
 # sonar.web.* — si no se confirma, excepción resuelta por el mesh (F6):
-# jenkins→:9000 queda cubierto por mTLS ambient al enrollar devops-tools.
+# jenkins→:9000 queda cubierto por mTLS del sidecar tras el flip de devops-tools.
 # Cliente afectado: scanner Jenkins (sonar.token) — pasaría a https:// + CA.
 
 # Desactivar los tests (no necesarios en desarrollo)

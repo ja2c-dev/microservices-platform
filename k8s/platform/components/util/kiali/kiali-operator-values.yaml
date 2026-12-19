@@ -10,7 +10,7 @@ resources:
 
 # CR de Kiali. El pod de Kiali vive en `monitoring` (NO en istio-system): co-ubicado
 # con Prometheus/Grafana (su función), fail-closed bajo el default-deny existente,
-# enrollable en ambient, y `istio-system` permanece 100% exento sin CNPs.
+# con inyección de sidecar tras el flip, y `istio-system` permanece 100% exento sin CNPs.
 cr:
   create: true
   namespace: monitoring

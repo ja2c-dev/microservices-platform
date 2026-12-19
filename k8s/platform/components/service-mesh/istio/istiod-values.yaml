@@ -1,11 +1,24 @@
 # Chart `istiod` (carpeta istio-control/istio-discovery del repo istio/istio).
 # Control plane: xDS + CA de workload (CA propia de istiod — DECIDIDO; cert-manager
-# queda solo para el TLS de aplicación). Claves NO VERIFICADO (helm show values).
+# queda solo para el TLS de aplicación). Claves verificadas contra el values
+# upstream 1.32.1 (manifests/charts/istio-control/istio-discovery/values.yaml).
+# profile es el preset del chart (enum upstream: default/demo/minimal/ambient/...
+# — NO hay profile "sidecar"). Se mantiene `ambient` tras el flip porque la
+# opción C conserva istio-cni y ztunnel: el preset ambient da a istiod el
+# soporte ambient/HBONE que ztunnel espera y NO deshabilita la inyección
+# sidecar (quien decide el dataplane por pod es la label del namespace:
+# istio-injection vs dataplane-mode — no el profile).
 profile: ambient
 
+# PROMPT 3 — OPCIÓN C (flip completo ambient → sidecar):
+# pilot.cni.enabled → los pods inyectados redirigen con istio-cni (DS ya
+# instalado y encadenado en el directorio CNI del nodo) en lugar de
+# istio-init, que requiere NET_ADMIN/NET_RAW e infringiría PSA baseline.
 pilot:
   autoscaleEnabled: false
   replicaCount: 1
+  cni:
+    enabled: true
   resources:
     requests:
       cpu: 100m
@@ -13,8 +26,43 @@ pilot:
     limits:
       cpu: 500m
       memory: 768Mi
+  # PROMPT 3 (I-06) — NINGÚN Job se inyecta, decidido aquí (config del
+  # mesh) y no por anotación en cada componente: un sidecar en un Job no
+  # termina nunca y el Job queda colgado (hooks PostSync como
+  # postgres-app-init; admission hooks de prometheus; nexus3-config-*;
+  # scan Jobs de trivy). El selector matchea la label
+  # batch.kubernetes.io/job-name que el controlador de Jobs pone en TODOS
+  # sus pods — no depende de labels de ningún chart ni componente.
+  # Campo verificado upstream 1.32.1 (pilot.sidecarInjectorWebhook).
+  sidecarInjectorWebhook:
+    neverInjectSelector:
+      - matchExpressions:
+          - key: batch.kubernetes.io/job-name
+            operator: Exists
+
+# Sizing GLOBAL del sidecar (global.proxy.resources del chart): aplica a todos
+# los pods inyectados por webhook (sidecars), no a istiod ni a los gateways.
+# 50m/64Mi requests (default upstream 100m/128Mi) para el nodo single-node;
+# 500m/128Mi de límite para que el proxy no acapare el nodo.
+# El gateway (istio-ingressgateway) se despliega con el chart `gateway`, que
+# lleva sus propios resources — no le aplican estos valores.
+global:
+  proxy:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 128Mi
 
 meshConfig:
   # Telemetría del mesh hacia Prometheus vía scrape; sin tracing hasta que Tempo/OTLP
   # se evalúe en F5 (no añadir variables al rollout del mesh).
-  accessLogFile: ""
+  # PROMPT 3 H-09: logs de acceso del mesh a stdout (Fluent Bit los recoge por
+  # /var/log/containers como el resto de workloads).
+  accessLogFile: /dev/stdout
+  defaultConfig:
+    # La app espera a que istio-proxy esté listo (evita ventanas de arranque en
+    # las que el container corre sin redirección ni mTLS).
+    holdApplicationUntilProxyStarts: true

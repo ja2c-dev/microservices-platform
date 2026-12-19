@@ -1,0 +1,104 @@
+# PROMPT 3 (T-5.4 / H-09) — postura de seguridad del mesh tras el flip.
+#
+#   a) PeerAuthentication `default` en istio-system con mtls PERMISSIVE —
+#      postura EXPLÍCITA y documentada. PROHIBIDO STRICT (I-03): el apiserver
+#      no está en el mesh y rompería los webhooks de admisión (T-3.8).
+#   b) AuthorizationPolicy redis-authz: solo los clientes legítimos hablan
+#      con redis:6379 (defensa en profundidad sobre la CNP L3/L4).
+#   c) AuthorizationPolicy rabbitmq-authz: operador + prometheus + el propio
+#      cluster; puertos internos 4369/25672 SOLO entre pods rabbitmq.
+#
+# Principals = identidad SPIFFE del sidecar: cluster.local/ns/<ns>/sa/<sa>.
+# SAs con respaldo Git: gitlab-webservice/sidekiq/migrations (los crea el
+# chart gitlab — toolbox está enabled:false, no va), redis-insight (SA
+# dedicado creado por redis-insight-service-account.yaml).
+# PENDIENTES DE EXISTENCIA RUNTIME (E-33: kubectl get sa -n <ns>):
+#   redis-operator (chart ot-operator), rabbitmq-cluster-operator,
+#   prometheus-kube-prometheus-prometheus, rabbitmq-server.
+#
+# NO se crea AP sobre vault (el Gateway llega en claro: sería denegado por
+# falta de principal) ni sobre postgres (el Job init no lleva sidecar → no
+# tiene identidad SPIFFE).
+# sync-wave 6: SOLO cuando los peers ya llevan sidecar — una AP ALLOW sobre
+# un workload ambient sin identidad mTLS lo denegaría todo.
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  mtls:
+    mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: redis-authz
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  # Mismo selector que redis-network-policy.yaml del componente.
+  selector:
+    matchLabels:
+      app: redis
+      redis_setup_type: standalone
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              # Clientes GitLab (los crea el subchart — verificado por nombre
+              # en gitlab-network-policy/kustomization).
+              - cluster.local/ns/repositories/sa/gitlab-webservice
+              - cluster.local/ns/repositories/sa/gitlab-sidekiq
+              - cluster.local/ns/repositories/sa/gitlab-migrations
+              # UI de gestión (SA dedicado en Git).
+              - cluster.local/ns/data-services/sa/redis-insight
+              # El operador reconcilia el CR (nombre pendiente runtime).
+              - cluster.local/ns/data-services/sa/redis-operator
+      to:
+        - operation:
+            ports: ["6379"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: rabbitmq-authz
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  # Mismo selector que rabbitmq-network-policy.yaml del componente.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  action: ALLOW
+  rules:
+    # Tráfico externo: el operador gestiona el cluster y Prometheus scrapea.
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/data-services/sa/rabbitmq-cluster-operator
+              - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["5671", "15671", "15692"]
+    # Puertos internos del cluster (epmd/clustering) solo entre pods rabbitmq
+    # — su SA la crea el RabbitmqCluster (nombre pendiente runtime).
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/data-services/sa/rabbitmq-server
+      to:
+        - operation:
+            ports: ["4369", "25672"]

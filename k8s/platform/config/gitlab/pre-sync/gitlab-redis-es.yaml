@@ -1,4 +1,8 @@
 # Contraseña de Redis para GitLab, leída de Vault (sembrada por bootstrap.sh: secret/data/platform/databases/redis)
+# PROMPT 3 (6.2): Vault ya guarda la clave dedicada `gitlab` para el ACL per-client
+# (user.acl en Secret redis-acl). GitLab sigue autenticando como usuario `default`
+# (redis envía solo contraseña) hasta verificar soporte de username en el chart
+# (global.redis.user o equivalente — pendiente); entonces pasar a property `gitlab`.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -18,4 +22,4 @@ spec:
     - secretKey: password
       remoteRef:
         key: secret/data/platform/databases/redis
-        property: password
+        property: gitlab

@@ -3,5 +3,6 @@ kind: Kustomization
 
 resources:
   - hubble-relay-network-policy.yaml
+  - hubble-ui-network-policy.yaml
   - hubble-monitors.yaml
   - hubble-drop-alerts.yaml

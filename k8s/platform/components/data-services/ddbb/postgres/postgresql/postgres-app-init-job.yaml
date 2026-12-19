@@ -20,6 +20,10 @@ spec:
     metadata:
       labels:
         part-of: microservices-platform
+        # Sin inyección sidecar: el mesh excluye TODOS los Jobs vía
+        # neverInjectSelector (istiod-values.yaml, label automática
+        # batch.kubernetes.io/job-name) — PROMPT 3, I-06. Esta plantilla
+        # no declara nada de Istio.
         app: postgres-app-init
     spec:
       restartPolicy: Never

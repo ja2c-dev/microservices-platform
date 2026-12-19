@@ -206,7 +206,7 @@ El orden respeta las dependencias entre componentes (base de datos, Redis, Ingre
 | Tempo                 | monitoring       | Helm chart tempo-3.2.1 (grafana-community)      | Modo monolítico, PVC 10Gi, retención 10d, OTLP, metrics-generator → Prometheus                              | 
 | Vault                 | security         | Helm chart vault-0.32.0                         | UI habilitada, persistencia 10Gi, modo dev (sin TLS)                                                          | 
 | Trivy Operator        | security         | Helm chart trivy-operator-0.32.1                | Escaneo de vulnerabilidades, excluye kube-system, severidad HIGH/CRITICAL                                     | 
-| Redis                 | data-services    | Charts ot-helm redis-operator-0.27.0 + redis-0.16.9 (ArgoCD, wave 06) | Standalone con auth desde Vault (`redis-auth`), PVC 3Gi, recursos 100m/256Mi                        | 
+| Redis                 | data-services    | Charts ot-helm redis-operator-0.27.0 + redis-0.16.9 (ArgoCD, wave 06) | Standalone con auth desde Vault (`redis-acl`: password + user.acl), PVC 3Gi, recursos 100m/256Mi    | 
 | RabbitMQ              | event-management | Cluster Operator y Cluster                      | 1 réplica (desarrollo), imagen management, PVC 10Gi                                                           | 
 | PostgreSQL            | devops-tools     | Helm chart postgresql-18.5.15 y pgadmin4-1.62.0 | PVC 10Gi, bases de datos para (gitlabhq_production, sonarqube, nexus)                                   | 
 | GitLab                | devops-tools     | Helm chart gitlab-9.10.1                        | CE, Redis externo, PostgreSQL externo, recursos reducidos (100m CPU)                                          | 

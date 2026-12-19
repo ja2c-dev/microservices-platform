@@ -25,6 +25,11 @@ env:
       secretKeyRef: { name: nexus-database, key: db-password }
 
 # Rotación de admin: Job nexus3-config-<rev> (REST API del Service, no kubectl exec).
+# PROMPT 3 (I-06): el nombre del Job es dinámico por revisión → no admite patch
+# Kustomize estable y el chart no expone anotaciones del Job. Ya no hace
+# falta: el mesh excluye TODOS los Jobs vía neverInjectSelector de istiod
+# (label automática batch.kubernetes.io/job-name) → nexus3-config-* corre
+# sin sidecar sin tocar el componente. Verificar en runtime tras el flip.
 rootPassword:
   secret: nexus-admin-credentials
   key: admin-password

@@ -232,7 +232,7 @@ path "sys/audit"              { capabilities = ["read","list","sudo"] }
 path "sys/audit/*"            { capabilities = ["create","read","update","delete","list","sudo"] }
 POLICY
 vault write auth/kubernetes/role/vault-config-operator \
-  bound_service_account_names=default \
+  bound_service_account_names=vault-config-operator-controller-manager \
   bound_service_account_namespaces=secrets-manager \
   policies=vault-config-operator \
   ttl=1h
@@ -277,7 +277,21 @@ seed() {
 }
 
 seed secret/platform/databases/postgres    password="$(rand)"
+seed secret/platform/databases/gitlab     password="$(rand)" # H-04: rol gitlab propio
 seed secret/platform/databases/redis      password="$(rand)"
+
+# ensure_key <path> <key>: crea la clave con valor aleatorio SOLO si falta
+# (kv patch preserva las ya presentes; cubre paths sembrados por seed()).
+ensure_key() {
+  p="$1"; k="$2"
+  if ! vault kv get -field="$k" "$p" >/dev/null 2>&1; then
+    vault kv patch "$p" "$k=$(rand)" >/dev/null
+  fi
+}
+# PROMPT 3 (6.2): claves ACL per-client del Redis standalone — el usuario
+# `default` sigue leyendo `password`; estos dos alimentan user.acl (redis-acl-es).
+ensure_key secret/platform/databases/redis gitlab
+ensure_key secret/platform/databases/redis redis-insight
 seed secret/platform/tools/pgadmin         password="$(rand)"
 seed secret/platform/tools/redis-insight   password="$(rand)"
 seed secret/platform/tools/prometheus-auth   password="$(rand)"

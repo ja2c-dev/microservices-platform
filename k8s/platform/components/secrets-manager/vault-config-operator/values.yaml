@@ -1,5 +1,11 @@
 enableCertManager: true
 enableMonitoring: false
+# PROMPT 3 (I-05): el chart 1.0.7 NO expone `serviceAccount` en values — el
+# Deployment manager.yaml hardcodea serviceAccountName:
+# vault-config-operator-controller-manager (SA que el propio chart crea).
+# Por tanto el SA dedicado ya existe; lo que cambia es el binding de Vault:
+# auth/kubernetes/role/vault-config-operator se liga a ese SA en bootstrap.sh
+# y en los authentication.serviceAccount.name de config/.../bootstrap-sync/.
 # C2-01: Vault sirve HTTPS nativo (listener TLS). VAULT_CACERT apunta al
 # ConfigMap platform-ca que trust-manager distribuye a secrets-manager
 # (components/cert-manager/identity-management/ca-configmaps.yaml, wave 3).

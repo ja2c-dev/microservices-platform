@@ -12,7 +12,7 @@ spec:
     path: kubernetes
     role: vault-config-operator
     serviceAccount:
-      name: default
+      name: vault-config-operator-controller-manager # T-5.6 (I-05): SA dedicado del chart, no `default`
   path: file
   type: file
   options:

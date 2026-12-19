@@ -49,6 +49,11 @@ global:
       enabled: true
       secret: gitlab-redis-auth
       key: password
+    # PROMPT 3 (6.2/H-04): usuario ACL dedicado — campo global.redis.user
+    # del chart (verificado upstream 10.6.3). El Secret lleva la clave
+    # `gitlab` de Vault (gitlab-redis-es.yaml); el usuario `default` queda
+    # solo para el ot-operator/exporter.
+    user: gitlab
 
   # ============================================================
   # CONFIGURACIÓN DE BASE DE DATOS EXTERNA (la base de datos debe estar previamente creada)

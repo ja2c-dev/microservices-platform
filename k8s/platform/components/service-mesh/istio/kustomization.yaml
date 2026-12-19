@@ -10,8 +10,9 @@ labels:
     includeSelectors: false
 
 resources:
-  # CRDs de Gateway API v1.6.1 (experimental-install.yaml) — prerequisito de ambient
-  # (istiod registra la GatewayClass istio-waypoint y hace watch de Gateway/HTTPRoute).
+  # CRDs de Gateway API v1.6.1 (experimental-install.yaml) — prerequisito del edge
+  # (istiod registra GatewayClass y hace watch de Gateway/HTTPRoute; también es la
+  # base de los waypoints si algún día se despliegan — no forman parte de este flip).
   # Vendored en repo: contenido versionado/auditable, cero fetch externo por sync.
   # Requiere ServerSideApply (el wrapper 01-istio.yaml ya lo declara; ~1.4 MB).
   - gateway-api-crds.yaml

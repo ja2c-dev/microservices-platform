@@ -1,0 +1,51 @@
+# Credenciales Redis standalone en UN Secret (PROMPT 3, 6.2 — fusión de
+# redis-es + redis-acl-es): key `password` = contraseña del usuario default
+# que consume redisStandalone.redisSecret (ot-operator/exporter, sin campo
+# username → credencial de infra); key `user.acl` = fichero ACL (Redis ≥6)
+# que consume acl.secret.secretName del CR 0.16.9.
+#
+# user.acl: default (misma `password` que el key suelto — la misma fuente
+# Vault la alimenta dos veces: para el operator y dentro del ACL) + usuarios
+# nombrados gitlab y redis-insight desde secret/data/platform/databases/redis
+# (sembradas por bootstrap.sh / ensure_key). GitLab ya autentica como
+# `gitlab` (global.redis.user, chart 10.6.3); redis-insight manual tras
+# recreate (config en emptyDir).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: redis-acl
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: redis-acl
+    creationPolicy: Owner
+    template:
+      type: Opaque
+      data:
+        user.acl: |
+          user default on >{{ .password }} ~* &* +@all
+          user gitlab on >{{ .gitlab }} ~* &* +@all
+          user redis-insight on >{{ .insight }} ~* &* +@all
+  data:
+    # Cada secretKey cumple doble función en ESO: aterriza como key del
+    # Secret (consumible por secretKeyRef) Y es variable {{ .key }} del
+    # template user.acl. `password` es el key que lee redisSecret del
+    # operator; gitlab/insight quedan disponibles si un cliente los pidiera.
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/databases/redis
+        property: password
+    - secretKey: gitlab
+      remoteRef:
+        key: secret/data/platform/databases/redis
+        property: gitlab
+    - secretKey: insight
+      remoteRef:
+        key: secret/data/platform/databases/redis
+        property: redis-insight

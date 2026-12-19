@@ -1,7 +1,8 @@
 # Credenciales de los roles de aplicación de Postgres (gitlab/sonarqube/nexus).
 # Viven en data-services porque los roles de CNPG solo pueden leer secrets de SU namespace;
 # los consumidores (sonarqube-jdbc, nexus-database) viven en devops-tools.
-# gitlab usa la MISMA contraseña que el superusuario (réplica distribuida, ROADMAP 1.6).
+# PROMPT 3 (H-04): gitlab deja de usar la contraseña del superusuario — rol con
+# credencial propia secret/data/platform/databases/gitlab (sembrada en bootstrap.sh).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -20,7 +21,7 @@ spec:
   data:
     - secretKey: password
       remoteRef:
-        key: secret/data/platform/databases/postgres      # réplica distribuida
+        key: secret/data/platform/databases/gitlab
         property: password
 ---
 apiVersion: external-secrets.io/v1

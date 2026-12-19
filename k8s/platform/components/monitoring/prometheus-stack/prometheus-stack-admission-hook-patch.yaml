@@ -19,6 +19,8 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation
 spec:
   ttlSecondsAfterFinished: null
+  # Sin inject=false: los Jobs quedan excluidos por neverInjectSelector
+  # de istiod (batch.kubernetes.io/job-name) — el componente no conoce a Istio.
 ---
 apiVersion: batch/v1
 kind: Job

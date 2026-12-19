@@ -9,14 +9,15 @@ metadata:
     platform.dev/stage: config
     platform.dev/group: service-mesh
   annotations:
-    # Wave 200 (ÚLTIMA del despliegue): enrolla los namespaces ACTIVOS de
-    # config/ambient-enrollment/ — lista por fases (deploy ligero: solo
-    # data-services y headlamp; resto comentado, control-plane excluido).
-    # REQUISITO DRO (Opción B): debe ser la última wave — el fallback ambient
-    # vive en las CNPs de config/* (107/118), que deben aterrizar ANTES de
-    # que el label capture el tráfico. En ambient no hay sidecars: el label
-    # captura los pods corriendo sin restart. Manifests kind: Namespace
-    # parciales con Prune=false.
+    # Wave 200 (ÚLTIMA del despliegue): PROMPT 3 — flip a sidecar de los 11
+    # namespaces del scope (ya no es "enroll ambient": los labels pasan a
+    # istio-injection=enabled y retiran dataplane-mode). El orden interno lo
+    # dan los sync-wave del path (02/03 CCNP+CNP wave 0 → labels wave 5 →
+    # 04 mesh-security wave 6). Debe seguir siendo la última wave para que
+    # las CNPs de config/* (107/118) ya estén aplicadas. El flip real del
+    # tráfico exige rollout de los pods (se hace por fases, no por este sync).
+    # Manifests kind: Namespace parciales con Prune=false; el path ahora
+    # también gestiona recursos namespaced (CNP/CCNP/PeerAuthentication/AP).
     argocd.argoproj.io/sync-wave: "200"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -28,7 +29,9 @@ spec:
     path: k8s/platform/config/ambient-enrollment
   destination:
     server: https://kubernetes.default.svc
-    # SIN namespace: solo gestiona recursos cluster-scoped (kind: Namespace).
+    # SIN namespace fijo: gestiona recursos cluster-scoped (kind: Namespace,
+    # CCNP) y namespaced (CNP, PeerAuthentication, AuthorizationPolicy) — el
+    # namespace lo lleva cada manifiesto.
   syncPolicy:
     automated:
       prune: true

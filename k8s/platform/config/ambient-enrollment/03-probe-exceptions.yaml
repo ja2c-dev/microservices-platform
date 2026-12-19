@@ -1,0 +1,322 @@
+# PROMPT 3 (T-1.4) — ÚNICA puerta host permitida del clúster (I-01).
+#
+# Tras el flip a sidecar, los pods conservan identidad de pod: las sondas del
+# kubelet (httpGet/tcpSocket) llegan desde el nodo → entidad `host`. Estas CNP
+# permiten ÚNICAMENTE host→puerto-de-sonda por namespace del scope.
+#
+# Trazabilidad de puertos (E-03 SIN runtime — derivado de Git: manifiestos,
+# values y puertos documentados en los *-required-from-enrollment; VERIFICAR
+# contra el inventario de sondas en runtime antes del flip):
+#   notifications   mailpit UI 8025 (probe)               [+ 8080 sidecar auth]
+#   monitoring      prometheus 9090 · alertmanager 9093 · grafana 3000 ·
+#                   opensearch 9200 · dashboards 5601 · fluent-bit 2020 ·
+#                   tempo 3200 · kiali 20001 · kube-state-metrics 8080 ·
+#                   prometheus-operator 8080
+#   data-services   postgres 5432·8000·9187 · cnpg-operator 8080 ·
+#                   redis 6379·9121 · redis-insight 8080 ·
+#                   rabbitmq 5671·15671·15692·4369·25672 · pgadmin 80 [?]
+#   security        external-secrets 8080·8081 · trivy 9090
+#   secrets-manager vault 8200·8201 · vault-agent-injector 8080 · vco 8081
+#   repositories    gitlab-webservice 8080·8181
+#   devops-tools    jenkins 8080·50000 · sonarqube 9000 · nexus 8081
+#   cert-manager    cert-manager 6080·8080 · trust-manager 6060
+#   headlamp        headlamp 4466
+#   kiali-operator  operator 8081 [? — sin runtime; chart operator-sdk]
+#   microservices   DERIVADO de application.yml (8761 eureka · 8888 config ·
+#                   8080 servicios) — workloads sin manifiestos GitOps;
+#                   PENDIENTE verificación real de sondas en runtime.
+#
+# Puertos NO incluidos a propósito (no son sonda): webhooks del apiserver —
+# cubiertos por `fromEntities: kube-apiserver` en las CNP base (ESO 8081/10250,
+# CNPG 9443, cert-manager 6443, trust-manager 6443, VCO 9443, prom-operator
+# 10250). Puertos de scrape/métricas: los de identidad vuelven a aplicar tras
+# el flip; los listados arriba por prudencia quedan host-only = inocuos.
+# sync-wave 0: antes del retiro del label ambient (wave 5).
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-notifications
+  namespace: notifications
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: notifications
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-monitoring
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: monitoring
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP
+            - port: "3000"
+              protocol: TCP
+            - port: "3200"
+              protocol: TCP
+            - port: "5601"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "9080"
+              protocol: TCP
+            - port: "9090"
+              protocol: TCP
+            - port: "9093"
+              protocol: TCP
+            - port: "9200"
+              protocol: TCP
+            - port: "20001"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-data-services
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: data-services
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP # pgadmin [?]
+            - port: "4369"
+              protocol: TCP
+            - port: "5432"
+              protocol: TCP
+            - port: "5671"
+              protocol: TCP
+            - port: "6379"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "9121"
+              protocol: TCP
+            - port: "9187"
+              protocol: TCP
+            - port: "15671"
+              protocol: TCP
+            - port: "15692"
+              protocol: TCP
+            - port: "25672"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-security
+  namespace: security
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: security
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+            - port: "9090"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-secrets-manager
+  namespace: secrets-manager
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: secrets-manager
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+            - port: "8200"
+              protocol: TCP
+            - port: "8201"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-repositories
+  namespace: repositories
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: repositories
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8181"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-devops-tools
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: devops-tools
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+            - port: "9000"
+              protocol: TCP
+            - port: "50000"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-cert-manager
+  namespace: cert-manager
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: cert-manager
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "6060"
+              protocol: TCP
+            - port: "6080"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-headlamp
+  namespace: headlamp
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: headlamp
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-kiali-operator
+  namespace: kiali-operator
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: kiali-operator
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8081" # [?] probes del operator-sdk (VERIFICAR en E-03)
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-microservices
+  namespace: microservices
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: microservices
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"  # servicios Spring Boot [?]
+              protocol: TCP
+            - port: "8761"  # eureka-server [?]
+              protocol: TCP
+            - port: "8888"  # config-server [?]
+              protocol: TCP

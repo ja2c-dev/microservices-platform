@@ -10,29 +10,18 @@ labels:
       platform.dev/component: ambient-enrollment
     includeSelectors: false
 
+# PROMPT 3 — OPCIÓN C (flip completo ambient → sidecar).
 # Orden dentro de la Application (argocd.argoproj.io/sync-wave por recurso):
-#  -1 → las CNP *-required-from-enrollment aterrizan ANTES de los labels.
-#   0 → namespaces-add-ambient-labels.yaml (activa la captura).
+#   0 → 02-istiod-xds-allow-ccnp (xDS a istiod:15012) + 03-probe-exceptions
+#       (única puerta host → puertos de sonda) — ANTES del flip.
+#   5 → namespaces-add-ambient-labels.yaml (quita dataplane-mode=ambient,
+#       añade istio-injection=enabled vía SSA con el mismo field manager).
+#   6 → 04-mesh-security.yaml (PeerAuthentication PERMISSIVE + AP L7 redis/
+#       rabbitmq) — solo cuando los peers ya llevan sidecar.
+# Eliminados: ambient-dataplane-baseline-ccnp + 20 *-required-from-enrollment
+# (los pods sidecar vuelven a tener identidad; el peaje ambient ya no aplica).
 resources:
-  - ambient-dataplane-baseline-ccnp.yaml
-  - cert-manager-network-policy-required-from-enrollment.yaml
-  - external-secrets-network-policy-required-from-enrollment.yaml
-  - fluent-bit-collector-network-policy-required-from-enrollment.yaml
-  - gitlab-network-policy-required-from-enrollment.yaml
-  - headlamp-network-policy-required-from-enrollment.yaml
-  - jenkins-network-policy-required-from-enrollment.yaml
-  - kiali-network-policy-required-from-enrollment.yaml
-  - mailpit-network-policy-required-from-enrollment.yaml
-  - nexus-network-policy-required-from-enrollment.yaml
-  - opensearch-network-policy-required-from-enrollment.yaml
-  - postgres-network-policy-required-from-enrollment.yaml
-  - prometheus-stack-network-policy-required-from-enrollment.yaml
-  - rabbitmq-network-policy-required-from-enrollment.yaml
-  - redis-network-policy-required-from-enrollment.yaml
-  - redis-insight-network-policy-required-from-enrollment.yaml
-  - sonarqube-network-policy-required-from-enrollment.yaml
-  - tempo-network-policy-required-from-enrollment.yaml
-  - trivy-network-policy-required-from-enrollment.yaml
-  - vault-network-policy-required-from-enrollment.yaml
-  - vault-config-operator-network-policy-required-from-enrollment.yaml
+  - 02-istiod-xds-allow-ccnp.yaml
+  - 03-probe-exceptions.yaml
   - namespaces-add-ambient-labels.yaml
+  - 04-mesh-security.yaml

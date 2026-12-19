@@ -18,13 +18,27 @@ redisStandalone:
     storageSize: 3Gi
 
 
-  # Secret `redis-auth` creado por redis-es.yaml desde Vault (secret/data/platform/databases/redis)
+  # Secret `redis-acl` (fusionado: key `password` aquí + `user.acl` en
+  # acl.secret abajo) creado por redis-acl-es.yaml desde Vault.
   redisSecret:
-    secretName: redis-auth
+    secretName: redis-acl
     secretKey: password
 
 externalConfig:
   enabled: true
+
+# PROMPT 3 (6.2) — ACL per-client REAL: el chart/CR 0.16.9 expone `acl.secret`
+# (VERIFICADO en el tgz del chart: template redis-standalone.yaml →
+# spec.acl.secret.secretName del CR). El Secret `redis-acl` lo compone
+# redis-acl-es.yaml con clave `user.acl` (default + gitlab + redis-insight).
+# El `default` conserva la contraseña de redis-auth: lo usan el propio
+# operador (redisSecret) y el exporter — sin campo username, queda como
+# credencial de infra. GitLab ya autentica como usuario `gitlab`
+# (global.redis.user, verificado upstream chart 10.6.3); Redis Insight
+# se reconfigura manual tras el recreate (su config vive en emptyDir).
+acl:
+  secret:
+    secretName: redis-acl
 
 # Sidecar del exporter (quay.io/opstree/redis-exporter, :9121). El ServiceMonitor
 # lo crea config/redis/ (fuera del chart). Campo VERIFICADO con render: el chart

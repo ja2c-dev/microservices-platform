@@ -1,0 +1,42 @@
+# PROMPT 3 (T-1.3) — CCNP ADITIVA: el ÚNICO flujo de control nuevo que el flip
+# ambient→sidecar exige (H-02). Los sidecar nuevos conectan xDS con
+# istiod:15012; sin esta regla el primer pod inyectado no recibe config (C-4).
+#
+# endpointSelector: pods de TODOS los namespaces con istio-injection=enabled
+# (los 11 del flip) — vía label de namespace traducida por Cilium
+# (io.cilium.k8s.namespace.labels.*). Así una sola CCNP cubre el clúster sin
+# tocar CNPs por componente.
+#
+# egress → istiod: app=istiod VERIFICADO en el chart istiod 1.32.1; puerto
+# 15012/TCP es el listener xDS del Service istiod. VERIFICAR en runtime la
+# label real del pod antes del flip (E-08).
+#
+# Fuera de scope a propósito: ztunnel/istio-cni viven en istio-system, que no
+# lleva la label istio-injection — su xDS cubre la postura actual del ns
+# (auditar en runtime si istio-system entra en zero-trust).
+# sync-wave 0: aplica ANTES de cualquier pod inyectado.
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: istiod-xds-allow
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.cilium.k8s.namespace.labels.istio-injection
+        operator: In
+        values:
+          - enabled
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app: istiod
+      toPorts:
+        - ports:
+            - port: "15012"
+              protocol: TCP

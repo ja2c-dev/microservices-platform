@@ -72,6 +72,31 @@ server:
     enabled: true
     size: 2Gi
 
+  # PROMPT 3 (6.3): sidecar que streamea el audit log a stdout para que
+  # fluent-bit lo capture por container-logs (como el resto de la plataforma)
+  # en vez de exigir un collector de archivos dentro del pod vault.
+  # El campo extraContainers existe en vault-helm 0.35.0 (VERIFICADO en
+  # upstream values). Monta el mismo PVC audit read-only. Aplicar junto al
+  # auditStorage ⇒ mismo cambio de StatefulSet, una sola recreación.
+  extraContainers:
+    - name: audit-shipper
+      image: busybox:1.36
+      args:
+        - sh
+        - -c
+        - tail -n+1 -F /vault/audit/audit.log 2>/dev/null || sleep infinity
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      volumeMounts:
+        - name: audit
+          mountPath: /vault/audit
+          readOnly: true
+
 # Interfaz Gráfica (UI)
 ui:
   enabled: true

@@ -24,3 +24,4 @@ resources:
   # ==========================================
   - network-policies/clusterwide-dns-allowlist.yaml
   - network-policies/coredns-ingress-protection.yaml
+  - network-policies/kube-system-zero-trust.yaml

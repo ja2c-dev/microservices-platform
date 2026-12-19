@@ -22,6 +22,13 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+    # DNS desde el nodo: `host` cubre procesos del propio nodo (kubeadm,
+    # port-forward, node-local). `remote-node` es EXCEPCIÓN JUSTIFICADA
+    # (N-19): en single-node solo aparece ante topologías multi-nodo o
+    # plugins que SNAT a la IP del nodo; mantenerlo evita cortar la
+    # resolución DNS de pods hostNetwork/compañeros de nodo. Revisar con
+    # E-runtime (hubble observe coredns) — si nunca aparece remote-node en
+    # flujos reales, es candidato a retirarse.
     - fromEntities:
         - host
         - remote-node

@@ -1,0 +1,111 @@
+# ZT-11/N-12 — default-deny de kube-system con reglas explícitas mínimas.
+# Protege los pods NO hostNetwork del namespace de sistema (coredns,
+# cilium-operator, metrics-server, storage-provisioner, hubble-*...). Los
+# pods hostNetwork (cilium-agent, apiserver, etcd, kube-proxy...) NO son
+# endpoints Cilium: quedan fuera del enforcement por diseño.
+#
+# Reglas activas (unión CNP sobre el deny):
+#   - coredns ingress: YA cubierto por coredns-ingress-protection (CCNP):
+#     53 desde ns part-of + kube-system + host/remote-node, probes 8080/8181,
+#     métricas 9153 ← prometheus.
+#   - hubble-relay/hubble-ui: ya tienen CNP propias (config/cilium).
+#   - DNS egress 53: CCNP clusterwide-dns-allowlist (todo pod del cluster).
+#
+# Contenido de este fichero:
+#   1. kube-system-default-deny      → cierra ingress+egress del namespace.
+#   2. egress-apiserver-zta          → TODOS los pods de sistema hablan con el
+#      apiserver (watches/reconciliación). Regla de namespace acotada:
+#      sin ella, un addon no inventariado (storage-provisioner,
+#      snapshot-controller, dashboard...) quedaría aislado.
+#   3. coredns-egress-zta            → coredns reenvía upstream (resolv.conf
+#      del nodo → entidad host en minikube; si el upstream fuese una IP
+#      externa hay que añadir world:53 — VERIFICAR en E-runtime con
+#      `kubectl -n kube-system exec deploy/coredns -- cat /etc/resolv.conf`
+#      y observar el FORWARD en hubble).
+#   4. metrics-server-zta            → apiserver agrega /metrics.k8s.io
+#      hacia el serving 4443 del pod.
+#
+# Sondas kubelet de kube-system (metrics-server 4443, cilium-operator 9234):
+# centralizadas en config/ambient-enrollment/00-probe-exceptions.yaml
+# (probe-exception-kube-system) — única fuente de puertas host (I-01).
+# VERIFICAR en runtime: pods adicionales del addon manager no cubiertos por
+# estas reglas necesitan su propia CNP (la deny los aisla — efecto buscado).
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-system-default-deny
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-system-egress-apiserver-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: coredns-egress-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:k8s-app: kube-dns
+  egress:
+    # Forward DNS upstream: en minikube el resolver del nodo es la entidad
+    # host. world:53 queda como excepción documentada — sin ella un upstream
+    # externo en resolv.conf rompería TODA la resolución externa del cluster.
+    - toEntities:
+        - host
+        - world
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: metrics-server-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s-app: metrics-server
+  ingress:
+    # El apiserver agrega la metrics API (HPA, kubectl top).
+    - fromEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "4443"
+              protocol: TCP

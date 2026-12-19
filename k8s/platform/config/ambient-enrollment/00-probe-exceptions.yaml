@@ -323,6 +323,31 @@ spec:
             - port: "15021"
               protocol: TCP # gateway /healthz/ready
 ---
+# kube-system (ZT-11): complemento de la deny-all. coredns NO va aquí porque
+# ya tiene sus puertas 8080/8181 en coredns-ingress-protection (CCNP
+# fundacional). Aquí solo lo que el deny-all necesita fuera de esa CCNP.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-kube-system-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: kube-system
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "4443"
+              protocol: TCP # metrics-server probes /livez /readyz
+            - port: "9234"
+              protocol: TCP # cilium-operator health server
+---
 # identity (ZT-08): sondas health de Keycloak en el management port 9000
 # (/health/started|ready|live), distinto del listener 8080 — puerto dedicado
 # de management, no es puerto de aplicación.

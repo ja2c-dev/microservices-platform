@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-operator-apiserver-zero-trust
+  name: trivy-operator-apiserver-zta
   namespace: security
   labels:
     part-of: microservices-platform
@@ -35,7 +35,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-operator-policy-bundle-zero-trust
+  name: trivy-operator-policy-bundle-zta
   namespace: security
   labels:
     part-of: microservices-platform
@@ -77,7 +77,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: trivy-scanjobs-trivy-db-zero-trust
+  name: trivy-scanjobs-trivy-db-zta
   namespace: security
   labels:
     part-of: microservices-platform

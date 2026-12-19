@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - istio-monitors.yaml
+  - istio-system-network-policy.yaml

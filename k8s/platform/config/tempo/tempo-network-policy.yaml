@@ -1,13 +1,13 @@
 # Flujos post-deploy de Tempo: datasource de Grafana, scrape de Prometheus y
 # remote-write del metrics-generator. OTLP: sin emisores hoy (istio-ingressgateway, que enviaba
 # trazas, fue retirado; el tracing del mesh está desactivado hasta F5).
-# Complementa tempo-zero-trust en components/ (probes host, deny-all).
+# Complementa tempo-zta en components/ (probes host, deny-all).
 # Egress del lado cliente: grafana-to-tempo-egress.yaml (ya existe) y
 # prometheus-scrape-network-policy en su config/ propio.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: tempo-config-zero-trust
+  name: tempo-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

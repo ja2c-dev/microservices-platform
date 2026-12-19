@@ -2,7 +2,7 @@
 # Prometheus, registro JNLP de agentes, webhooks de GitLab y SonarQube, y
 # egress del controller hacia GitLab/SonarQube/Nexus. Doc 2: egress de los
 # agent pods efímeros.
-# Complementa jenkins-zero-trust en components/ (probes, API server, DNS,
+# Complementa jenkins-zta en components/ (probes, API server, DNS,
 # FQDNs del UC/plugins). Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP),
 # prometheus-scrape-network-policy, config/gitlab/post-sync (webhooks) y
 # config/sonarqube/ (quality gate). Ingress del lado servidor de los egress
@@ -11,7 +11,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: jenkins-config-zero-trust
+  name: jenkins-config-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -122,7 +122,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: jenkins-agent-config-zero-trust
+  name: jenkins-agent-config-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -132,7 +132,7 @@ spec:
       app.kubernetes.io/name: jenkins-agent
   egress:
     # 1. Controller JNLP (registro del agente; la ingress 50000 del controller
-    #    está en jenkins-config-zero-trust, mismo archivo)
+    #    está en jenkins-config-zta, mismo archivo)
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: jenkins

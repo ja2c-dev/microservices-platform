@@ -1,13 +1,13 @@
 # Flujos post-deploy de Nexus: UI/REST por istio-ingressgateway, clientes CI de Jenkins
 # (controller y agents), scrape de Prometheus y upstreams npm/PyPI.
-# Complementa nexus-zero-trust en components/ (postgres, config-job, Maven
+# Complementa nexus-zta en components/ (postgres, config-job, Maven
 # Central para el driver JDBC de arranque).
 # Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP), prometheus-scrape-network-policy
 # y config/jenkins/jenkins-network-policy.yaml (controller + agents).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: nexus-config-zero-trust
+  name: nexus-config-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform

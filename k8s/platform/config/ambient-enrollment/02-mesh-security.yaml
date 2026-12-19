@@ -84,12 +84,16 @@ spec:
       app.kubernetes.io/name: rabbitmq
   action: ALLOW
   rules:
-    # Tráfico externo: el operador gestiona el cluster y Prometheus scrapea.
+    # Tráfico externo: el operador gestiona el cluster, Prometheus scrapea y
+    # el gateway sirve la consola :15671 (N-08/ZT-06 — sin su principal la UI
+    # quedaría denegada; SA `istio-ingressgateway` del chart gateway,
+    # pendiente de verificación runtime E-33).
     - from:
         - source:
             principals:
               - cluster.local/ns/data-services/sa/rabbitmq-cluster-operator
               - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+              - cluster.local/ns/istio-system/sa/istio-ingressgateway
       to:
         - operation:
             ports: ["5671", "15671", "15692"]

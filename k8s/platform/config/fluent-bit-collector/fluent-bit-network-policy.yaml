@@ -1,11 +1,11 @@
 # Flujos post-deploy de fluent-bit: scrape de Prometheus y envío de logs a
-# OpenSearch. Complementa fluent-bit-collector-zero-trust en components/
+# OpenSearch. Complementa fluent-bit-collector-zta en components/
 # (probes host + egress API server). El ingress del lado servidor en
 # OpenSearch va en config/opensearch/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: fluent-bit-collector-config-zero-trust
+  name: fluent-bit-collector-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

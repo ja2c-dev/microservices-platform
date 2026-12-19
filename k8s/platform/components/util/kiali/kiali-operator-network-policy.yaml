@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: kiali-operator-zero-trust
+  name: kiali-operator-zta
   namespace: kiali-operator
   labels:
     part-of: microservices-platform

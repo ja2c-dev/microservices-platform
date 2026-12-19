@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: headlamp-apiserver-zero-trust
+  name: headlamp-apiserver-zta
   namespace: headlamp
   labels:
     part-of: microservices-platform

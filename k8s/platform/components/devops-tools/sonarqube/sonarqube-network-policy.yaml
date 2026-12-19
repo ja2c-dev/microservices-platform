@@ -7,7 +7,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: sonarqube-zero-trust
+  name: sonarqube-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform

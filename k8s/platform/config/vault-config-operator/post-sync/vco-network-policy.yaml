@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vco-config-zero-trust
+  name: vco-config-zta
   namespace: secrets-manager
   labels:
     part-of: microservices-platform

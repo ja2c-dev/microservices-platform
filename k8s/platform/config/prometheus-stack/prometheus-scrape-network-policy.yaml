@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-scrape-config-zero-trust
+  name: prometheus-scrape-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -251,7 +251,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: alertmanager-config-zero-trust
+  name: alertmanager-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -299,7 +299,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: prometheus-ingress-config-zero-trust
+  name: prometheus-ingress-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -335,7 +335,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: grafana-ingress-config-zero-trust
+  name: grafana-ingress-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

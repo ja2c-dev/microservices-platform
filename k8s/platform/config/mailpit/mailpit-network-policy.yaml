@@ -1,13 +1,13 @@
 # Flujos post-deploy de Mailpit (fichero UNIFICADO — funde la antigua NP
 # nativa de UI y el CNP de SMTP en un solo CNP por el estándar Cilium-only):
 # UI desde el edge, SMTP desde consumidores y scrape de Prometheus.
-# Complementa mailpit-zero-trust en components/ (DNS + probes).
+# Complementa mailpit-zta en components/ (DNS + probes).
 # Egress del lado cliente: cada consumidor con su propia regla
 # (ej. Alertmanager -> Mailpit en config/prometheus-stack/).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: mailpit-config-zero-trust
+  name: mailpit-config-zta
   namespace: notifications
   labels:
     part-of: microservices-platform

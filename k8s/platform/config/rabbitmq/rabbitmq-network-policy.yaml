@@ -1,10 +1,10 @@
 # Flujos post-deploy de RabbitMQ (migrado de NP nativa a CNP por el estándar
 # Cilium-only, refactor 1:1): scrape de Prometheus, gestión del operador y UI
-# desde el edge. Complementa rabbitmq-zero-trust en components/.
+# desde el edge. Complementa rabbitmq-zta en components/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-config-zero-trust
+  name: rabbitmq-config-zta
   namespace: data-services
 spec:
   endpointSelector:

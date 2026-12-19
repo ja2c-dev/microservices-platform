@@ -125,8 +125,8 @@ Conviene reconocerlo antes de señalar los defectos, porque define la línea bas
 | T-1.7 Commits 1a/1b | Historia Git | **No verificable** | El archivo no incluye `.git`; no se pueden validar los commits |
 | T-4.1 Borrado del peaje | Kustomization de `ambient-enrollment` | **Hecho** | 20 ficheros y la CCNP de línea base eliminados |
 | T-4.4 Conteo H-12 | `bootstrap/00-cilium/cilium-values.yaml` | **Parcial** | Dice `~100`; el conteo real es 98 |
-| T-5.1 Prometheus | `prometheus-ingress-config-zero-trust` | **Hecho** | Kiali, Grafana y Tempo → 9090 |
-| T-5.2 Mailpit | `mailpit-config-zero-trust` | **Hecho** | 4 namespaces → 1025; gateway → 8080; Prometheus → 8025 |
+| T-5.1 Prometheus | `prometheus-ingress-config-zta` | **Hecho** | Kiali, Grafana y Tempo → 9090 |
+| T-5.2 Mailpit | `mailpit-config-zta` | **Hecho** | 4 namespaces → 1025; gateway → 8080; Prometheus → 8025 |
 | T-5.3 Hubble UI | `hubble-network-policy.yaml` | **Hecho** | host→8081 y relay solo desde hubble-ui |
 | T-5.4 Mesh security | `02-mesh-security.yaml` | **Hecho** | PA PERMISSIVE + AP Redis + AP RabbitMQ. Con las salvedades de N-08 |
 | T-5.5 Trivy | `trivy-network-policy.yaml` | **Hecho** | `toFQDNs` a `ghcr.io` y `pkg-containers.githubusercontent.com` |
@@ -298,28 +298,28 @@ La plataforma es un **Zero Trust de red parcial**, no una arquitectura 100% Zero
 |---|---|---|---|---|
 | `bootstrap/03-foundation/network-policies/coredns-ingress-protection.yaml` | coredns-ingress-protection | host | 8080/8181 | Sonda |
 | ídem | ídem | host + remote-node | 53 | DNS de nodo |
-| `platform/components/cert-manager/cert-manager-network-policy.yaml` | cert-manager-zero-trust | host | 6080/8080 | Sonda/métricas |
-| `platform/components/cert-manager/trust-manager-network-policy.yaml` | trust-manager-zero-trust | host | 6060 | Sonda |
-| `platform/components/data-services/rabbitmq/rabbitmq-network-policy.yaml` | rabbitmq-operator-zero-trust | host | 8081 | Sonda |
+| `platform/components/cert-manager/cert-manager-network-policy.yaml` | cert-manager-zta | host | 6080/8080 | Sonda/métricas |
+| `platform/components/cert-manager/trust-manager-network-policy.yaml` | trust-manager-zta | host | 6060 | Sonda |
+| `platform/components/data-services/rabbitmq/rabbitmq-network-policy.yaml` | rabbitmq-operator-zta | host | 8081 | Sonda |
 | ídem | ídem | host | 9443 | Webhook |
-| ídem | rabbitmq-server-zero-trust | host | 5671/15671 | **Puerto de servicio** |
-| `platform/components/data-services/redis/operator/redis-operator-network-policy.yaml` | redis-operator-zero-trust | toEntities host | 443/6443/8443 | Apiserver (workaround) |
-| `platform/components/devops-tools/jenkins/jenkins-network-policy.yaml` | jenkins-zero-trust | host | 8080 | Sonda |
-| `platform/components/devops-tools/sonarqube/sonarqube-network-policy.yaml` | sonarqube-zero-trust | host | 9000 | Sonda |
-| `platform/components/monitoring/fluent-bit/fluent-bit-network-policy.yaml` | fluent-bit-collector-zero-trust | host | 2020 | Sonda |
-| `platform/components/monitoring/opensearch/opensearch-network-policy.yaml` | opensearch-dashboards-zero-trust | host | 5601 | Sonda |
-| `platform/components/monitoring/tempo/tempo-network-policy.yaml` | tempo-zero-trust | host | 3200 | Sonda |
-| `platform/components/secrets-manager/vault-config-operator/vco-network-policy.yaml` | vco-zero-trust | host | 8081/9443 | Sonda/webhook |
-| `platform/components/secrets-manager/vault/vault-network-policy.yaml` | vault-agent-injector-zero-trust | host | 8080 | Sonda/webhook |
-| `platform/components/security/external-secrets/external-secret-network-policy.yaml` | eso-zero-trust | host | 8080/8081 | Sonda/webhook |
-| `platform/components/util/kiali/kiali-network-policy.yaml` | kiali-zero-trust | host | 20001 | Sonda |
-| `platform/components/util/notifications/mailpit/mailpit-network-policy.yaml` | mailpit-zero-trust | host | 8025 | Sonda |
-| `platform/config/cilium/hubble-network-policy.yaml` | hubble-ui-allow-probe-zero-trust | host | 8081 | Sonda/port-forward |
-| `platform/config/gitlab/pre-sync/gitlab-network-policy.yaml` | gitlab-certmanager-webhook-config-presync-zero-trust | host | 6080 | Sonda |
-| ídem | gitlab-config-presync-zero-trust | host | 8181/8080/8075/2222 | **Puertos de servicio** |
-| ídem | gitlab-modern-subcharts-config-presync-zero-trust | host | 8181/8080/8075/2222 | **Puertos de servicio** |
-| `platform/config/prometheus-stack/prometheus-scrape-network-policy.yaml` | prometheus-scrape-config-zero-trust | toEntities host | 10250/9962/9965 | Kubelet/métricas |
-| `platform/config/trivy/trivy-network-policy.yaml` | trivy-config-zero-trust | host | 9090 | Sonda |
+| ídem | rabbitmq-server-zta | host | 5671/15671 | **Puerto de servicio** |
+| `platform/components/data-services/redis/operator/redis-operator-network-policy.yaml` | redis-operator-zta | toEntities host | 443/6443/8443 | Apiserver (workaround) |
+| `platform/components/devops-tools/jenkins/jenkins-network-policy.yaml` | jenkins-zta | host | 8080 | Sonda |
+| `platform/components/devops-tools/sonarqube/sonarqube-network-policy.yaml` | sonarqube-zta | host | 9000 | Sonda |
+| `platform/components/monitoring/fluent-bit/fluent-bit-network-policy.yaml` | fluent-bit-collector-zta | host | 2020 | Sonda |
+| `platform/components/monitoring/opensearch/opensearch-network-policy.yaml` | opensearch-dashboards-zta | host | 5601 | Sonda |
+| `platform/components/monitoring/tempo/tempo-network-policy.yaml` | tempo-zta | host | 3200 | Sonda |
+| `platform/components/secrets-manager/vault-config-operator/vco-network-policy.yaml` | vco-zta | host | 8081/9443 | Sonda/webhook |
+| `platform/components/secrets-manager/vault/vault-network-policy.yaml` | vault-agent-injector-zta | host | 8080 | Sonda/webhook |
+| `platform/components/security/external-secrets/external-secret-network-policy.yaml` | eso-zta | host | 8080/8081 | Sonda/webhook |
+| `platform/components/util/kiali/kiali-network-policy.yaml` | kiali-zta | host | 20001 | Sonda |
+| `platform/components/util/notifications/mailpit/mailpit-network-policy.yaml` | mailpit-zta | host | 8025 | Sonda |
+| `platform/config/cilium/hubble-network-policy.yaml` | hubble-ui-allow-probe-zta | host | 8081 | Sonda/port-forward |
+| `platform/config/gitlab/pre-sync/gitlab-network-policy.yaml` | gitlab-certmanager-webhook-config-presync-zta | host | 6080 | Sonda |
+| ídem | gitlab-config-presync-zta | host | 8181/8080/8075/2222 | **Puertos de servicio** |
+| ídem | gitlab-modern-subcharts-config-presync-zta | host | 8181/8080/8075/2222 | **Puertos de servicio** |
+| `platform/config/prometheus-stack/prometheus-scrape-network-policy.yaml` | prometheus-scrape-config-zta | toEntities host | 10250/9962/9965 | Kubelet/métricas |
+| `platform/config/trivy/trivy-network-policy.yaml` | trivy-config-zta | host | 9090 | Sonda |
 | `platform/config/ambient-enrollment/00-probe-exceptions.yaml` | probe-exception-cert-manager | host | 6060/6080/8080 | Sonda |
 | ídem | probe-exception-data-services | host | 80/4369/5432/5671/6379/8000/8080/9121/9187/15671/15692/25672 | **Mezcla de sonda y servicio** |
 | ídem | probe-exception-devops-tools | host | 8080/8081/9000/50000 | **Mezcla** |

@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: cert-manager-zero-trust
+  name: cert-manager-zta
   namespace: cert-manager
   labels:
     part-of: microservices-platform

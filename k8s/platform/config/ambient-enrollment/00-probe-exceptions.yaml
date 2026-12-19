@@ -1,42 +1,38 @@
-# PROMPT 3 (T-1.4) — ÚNICA puerta host permitida del clúster (I-01).
+# PROMPT 3 (T-1.4 + ZT-02/N-02) — ÚNICA puerta host permitida del clúster
+# (I-01). Las sondas del kubelet (httpGet/tcpSocket) llegan desde el nodo →
+# entidad `host`. Estas CNP permiten ÚNICAMENTE host→puerto-de-sonda.
 #
-# Tras el flip a sidecar, los pods conservan identidad de pod: las sondas del
-# kubelet (httpGet/tcpSocket) llegan desde el nodo → entidad `host`. Estas CNP
-# permiten ÚNICAMENTE host→puerto-de-sonda por namespace del scope.
+# Reconstrucción ZT-02: los puertos de sonda reales se cruzan con las puertas
+# host ya inventariadas en las CNP por componente (vault-injector 8080, vco
+# 8081, eso 8080/8081, cert-manager 6080/8080, trust-manager 6060, fluent-bit
+# 2020, dashboards 5601, tempo 3200, kiali 20001, mailpit 8025, jenkins 8080,
+# sonarqube 9000, nexus 8081, coredns 8080/8181). ELIMINADOS por no ser sonda:
+#   - servicio/clustering: postgres 5432 (CNPG sondea :8000 status),
+#     rabbitmq 5671/15671/4369/25672 (sonda exec rabbitmq-diagnostics, no TCP),
+#     vault 8201 (replication, sin sonda kubelet)
+#   - métricas/scrape: postgres 9187, redis 9121, rabbitmq 15692 — Prometheus
+#     scrapea con identidad de pod, nunca vía host
+#   - agente JNLP: jenkins 50000
+# CONSERVADOS marcados [?] — puerto que es a la vez servicio y sonda
+# (liveness/readiness golpean el listener): vault 8200 (/v1/sys/health),
+# redis 6379 (tcpSocket ping), pgadmin 80, gitlab 8181, kiali-operator 8081,
+# microservices 8080/8761/8888 (application.yml, sin GitOps). NO se pueden
+# separar: quitarlos rompería las sondas; su exposición host queda auditada
+# por check-cnp-doors. La reducción fina definitiva exige E-03 (inventario
+# runtime por pod): `kubectl get pods -A -o json | probes`.
 #
-# Trazabilidad de puertos (E-03 SIN runtime — derivado de Git: manifiestos,
-# values y puertos documentados en los *-required-from-enrollment; VERIFICAR
-# contra el inventario de sondas en runtime antes del flip):
-#   notifications   mailpit UI 8025 (probe)               [+ 8080 sidecar auth]
-#   monitoring      prometheus 9090 · alertmanager 9093 · grafana 3000 ·
-#                   opensearch 9200 · dashboards 5601 · fluent-bit 2020 ·
-#                   tempo 3200 · kiali 20001 · kube-state-metrics 8080 ·
-#                   prometheus-operator 8080
-#   data-services   postgres 5432·8000·9187 · cnpg-operator 8080 ·
-#                   redis 6379·9121 · redis-insight 8080 ·
-#                   rabbitmq 5671·15671·15692·4369·25672 · pgadmin 80 [?]
-#   security        external-secrets 8080·8081 · trivy 9090
-#   secrets-manager vault 8200·8201 · vault-agent-injector 8080 · vco 8081
-#   repositories    gitlab-webservice 8080·8181
-#   devops-tools    jenkins 8080·50000 · sonarqube 9000 · nexus 8081
-#   cert-manager    cert-manager 6080·8080 · trust-manager 6060
-#   headlamp        headlamp 4466
-#   kiali-operator  operator 8081 [? — sin runtime; chart operator-sdk]
-#   microservices   DERIVADO de application.yml (8761 eureka · 8888 config ·
-#                   8080 servicios) — workloads sin manifiestos GitOps;
-#                   PENDIENTE verificación real de sondas en runtime.
-#
-# Puertos NO incluidos a propósito (no son sonda): webhooks del apiserver —
-# cubiertos por `fromEntities: kube-apiserver` en las CNP base (ESO 8081/10250,
-# CNPG 9443, cert-manager 6443, trust-manager 6443, VCO 9443, prom-operator
-# 10250). Puertos de scrape/métricas: los de identidad vuelven a aplicar tras
-# el flip; los listados arriba por prudencia quedan host-only = inocuos.
+# Nota (D.4, Cilium 1.20.5): el dataplane ya exime las sondas kubelet con
+# verdict "L3-Only INGRESS ALLOWED" (verificado en hubble-relay). Estas CNP
+# quedan como defensa documentada/forward-compat, no como condición de
+# Readiness en esta versión.
+# Puertos NO incluidos a propósito: webhooks del apiserver — cubiertos por
+# `fromEntities: kube-apiserver` en las CNP base.
 # sync-wave 0: antes del retiro del label ambient (wave 5).
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-notifications
+  name: probe-exception-notifications-zta
   namespace: notifications
   labels:
     part-of: microservices-platform
@@ -96,7 +92,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-data-services
+  name: probe-exception-data-services-zta
   namespace: data-services
   labels:
     part-of: microservices-platform
@@ -111,34 +107,18 @@ spec:
       toPorts:
         - ports:
             - port: "80"
-              protocol: TCP # pgadmin [?]
-            - port: "4369"
-              protocol: TCP
-            - port: "5432"
-              protocol: TCP
-            - port: "5671"
-              protocol: TCP
+              protocol: TCP # pgadmin: sonda=servicio [?]
             - port: "6379"
-              protocol: TCP
+              protocol: TCP # redis: tcpSocket ping, sonda=servicio [?]
             - port: "8000"
-              protocol: TCP
+              protocol: TCP # CNPG instance status (liveness/readiness)
             - port: "8080"
-              protocol: TCP
-            - port: "9121"
-              protocol: TCP
-            - port: "9187"
-              protocol: TCP
-            - port: "15671"
-              protocol: TCP
-            - port: "15692"
-              protocol: TCP
-            - port: "25672"
-              protocol: TCP
+              protocol: TCP # cnpg-operator, redis-insight
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-security
+  name: probe-exception-security-zta
   namespace: security
   labels:
     part-of: microservices-platform
@@ -162,7 +142,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-secrets-manager
+  name: probe-exception-secrets-manager-zta
   namespace: secrets-manager
   labels:
     part-of: microservices-platform
@@ -177,18 +157,16 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # vault-agent-injector probe
             - port: "8081"
-              protocol: TCP
+              protocol: TCP # vco probe
             - port: "8200"
-              protocol: TCP
-            - port: "8201"
-              protocol: TCP
+              protocol: TCP # vault /v1/sys/health: sonda=servicio [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-repositories
+  name: probe-exception-repositories-zta
   namespace: repositories
   labels:
     part-of: microservices-platform
@@ -210,7 +188,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-devops-tools
+  name: probe-exception-devops-tools-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -225,18 +203,16 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # jenkins /login
             - port: "8081"
-              protocol: TCP
+              protocol: TCP # nexus
             - port: "9000"
-              protocol: TCP
-            - port: "50000"
-              protocol: TCP
+              protocol: TCP # sonarqube
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-cert-manager
+  name: probe-exception-cert-manager-zta
   namespace: cert-manager
   labels:
     part-of: microservices-platform
@@ -260,7 +236,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-headlamp
+  name: probe-exception-headlamp-zta
   namespace: headlamp
   labels:
     part-of: microservices-platform
@@ -280,7 +256,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-kiali-operator
+  name: probe-exception-kiali-operator-zta
   namespace: kiali-operator
   labels:
     part-of: microservices-platform
@@ -300,7 +276,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: probe-exception-microservices
+  name: probe-exception-microservices-zta
   namespace: microservices
   labels:
     part-of: microservices-platform
@@ -319,4 +295,53 @@ spec:
             - port: "8761"  # eureka-server [?]
               protocol: TCP
             - port: "8888"  # config-server [?]
+              protocol: TCP
+---
+# istio-system (N-12/ZT-10): el ns NO lleva istio-injection pero tiene pods
+# kubelet-sondeados: istiod /debug/ready :8080 y gateway /healthz/ready
+# :15021. Puerta host aquí (no en la CNP de istio-system) para mantener una
+# sola fuente de verdad de excepciones de nodo.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-istio-system-zta
+  namespace: istio-system
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: istio-system
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP # istiod /debug/ready
+            - port: "15021"
+              protocol: TCP # gateway /healthz/ready
+---
+# identity (ZT-08): sondas health de Keycloak en el management port 9000
+# (/health/started|ready|live), distinto del listener 8080 — puerto dedicado
+# de management, no es puerto de aplicación.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: probe-exception-identity-zta
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: identity
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "9000"
               protocol: TCP

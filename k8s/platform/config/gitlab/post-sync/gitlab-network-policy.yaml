@@ -4,7 +4,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-config-postsync-zero-trust
+  name: gitlab-config-postsync-zta
   namespace: repositories
 spec:
   endpointSelector:

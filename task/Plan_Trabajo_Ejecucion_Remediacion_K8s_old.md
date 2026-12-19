@@ -868,7 +868,7 @@ Con la identidad restaurada, las correcciones que la degradación impedía aplic
 
 - **Fuente · tipo:** PROMPT-3 §5.1 · S4 (H-05) · S5 §4.2. Tipo: Git + Runtime.
 - **Predecesoras:** GF-3 (identidad evaluable); GF-4 recomendado (se ejecuta tras el peaje para no mezclar commits).
-- **Acción quirúrgica:** Fichero: platform/config/prometheus-stack/prometheus-scrape-network-policy.yaml, CNP prometheus-ingress-config-zero-trust. AÑADIR (no restringir aún) las reglas marcadas NO VERIFICADO en el repositorio:
+- **Acción quirúrgica:** Fichero: platform/config/prometheus-stack/prometheus-scrape-network-policy.yaml, CNP prometheus-ingress-config-zta. AÑADIR (no restringir aún) las reglas marcadas NO VERIFICADO en el repositorio:
   **fromEndpoints monitoring/grafana → 9090 (datasource)**
 
   **fromEndpoints monitoring/tempo → 9090 (remote-write del metrics-generator)**

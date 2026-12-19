@@ -7,7 +7,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: nexus-zero-trust
+  name: nexus-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform
@@ -73,7 +73,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: nexus-config-job-egress-zero-trust
+  name: nexus-config-job-egress-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform

@@ -19,7 +19,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hubble-ui-allow-probe-zero-trust
+  name: hubble-ui-allow-probe-zta
   namespace: kube-system
   labels:
     part-of: microservices-platform
@@ -58,7 +58,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hubble-relay-allow-ui-zero-trust
+  name: hubble-relay-allow-ui-zta
   namespace: kube-system
   labels:
     part-of: microservices-platform

@@ -6,7 +6,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: pgadmin-zero-trust
+  name: pgadmin-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

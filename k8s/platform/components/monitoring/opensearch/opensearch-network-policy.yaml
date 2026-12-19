@@ -10,7 +10,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: opensearch-zero-trust
+  name: opensearch-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -47,7 +47,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: opensearch-dashboards-zero-trust
+  name: opensearch-dashboards-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

@@ -9,7 +9,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: jenkins-zero-trust
+  name: jenkins-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform

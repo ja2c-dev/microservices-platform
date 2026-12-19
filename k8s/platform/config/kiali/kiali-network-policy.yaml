@@ -1,12 +1,12 @@
 # Flujos post-deploy de Kiali: entrada desde el gateway de Istio y salidas a Prometheus
-# e istiod. Complementa kiali-zero-trust en components/util/kiali/ (API server +
+# e istiod. Complementa kiali-zta en components/util/kiali/ (API server +
 # probes). Selectores y puertos NO VERIFICADO (labels de lo que genera el operador).
 # Del lado de Prometheus, el ingress desde Kiali va en
 # config/prometheus-stack/prometheus-scrape-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: kiali-config-zero-trust
+  name: kiali-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

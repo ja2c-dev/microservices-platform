@@ -298,7 +298,7 @@ FASE 4 — CIERRE DEL PEAJE (Git, segundo commit)
 FASE 5 — ENDURECIMIENTO DE POLÍTICAS (Git)
 ==============================================================================
 5.1 H-05 Prometheus — `platform/config/prometheus-stack/prometheus-scrape-network-policy.yaml`,
-    CNP `prometheus-ingress-config-zero-trust`: AÑADIR (no restringir aún) las reglas que
+    CNP `prometheus-ingress-config-zta`: AÑADIR (no restringir aún) las reglas que
     faltaban y estaban marcadas NO VERIFICADO en el repo:
       - fromEndpoints monitoring/grafana → 9090 (datasource).
       - fromEndpoints monitoring/tempo → 9090 (remote-write del metrics-generator).

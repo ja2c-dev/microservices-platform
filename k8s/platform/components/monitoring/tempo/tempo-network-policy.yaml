@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: tempo-zero-trust
+  name: tempo-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

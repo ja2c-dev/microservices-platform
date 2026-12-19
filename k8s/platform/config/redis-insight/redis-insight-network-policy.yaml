@@ -1,10 +1,10 @@
 # Redis Insight: entra solo desde istio-ingressgateway, al nginx basic-auth (8080). El egress a Redis (6379) está
 # en components/data-services/redis/redis-insight-network-policy.yaml
-# (CNP redis-insight-zero-trust, aplicada con el componente).
+# (CNP redis-insight-zta, aplicada con el componente).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-insight-config-zero-trust
+  name: redis-insight-config-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

@@ -97,7 +97,7 @@ controller:
   # Descarga de plugins fijada a archives.jenkins.io (SIN mirrors).
   # updates.jenkins.io redirige los binarios .hpi (302) a una red de mirrors
   # externos dinámica e innumerable (osuosl.org, xmission.com, globo.tech...)
-  # que la allowlist FQDN/DNS de jenkins-zero-trust no puede cubrir: las
+  # que la allowlist FQDN/DNS de jenkins-zta no puede cubrir: las
   # descargas morían con UnknownHostException y el arranque quedaba colgado
   # durante horas reintentando mirrors por cada plugin.
   # JENKINS_UC_DOWNLOAD_URL sustituye la base de descarga del update-center:

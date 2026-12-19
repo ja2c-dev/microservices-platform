@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-operator-zero-trust
+  name: rabbitmq-operator-zta
   namespace: data-services
   labels:
     part-of: microservices-platform
@@ -46,7 +46,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: rabbitmq-server-zero-trust
+  name: rabbitmq-server-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

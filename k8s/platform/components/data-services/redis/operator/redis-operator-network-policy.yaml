@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-operator-zero-trust
+  name: redis-operator-zta
   namespace: data-services
   labels:
     part-of: microservices-platform
@@ -14,9 +14,12 @@ spec:
     matchLabels:
       name: redis-operator
   egress:
+    # N-18/ZT-04: unificado a `kube-apiserver` (era `host` como workaround).
+    # En single-node el apiserver vive en el nodo → la entidad kube-apiserver
+    # matchea su IP hostNetwork. VERIFICAR en runtime (E-18): si no matchea,
+    # documentar el workaround, no reabrir host a ciegas.
     - toEntities:
         - kube-apiserver
-        - host
       toPorts:
         - ports:
             - port: "443"

@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-insight-zero-trust
+  name: redis-insight-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

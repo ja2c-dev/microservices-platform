@@ -6,7 +6,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: fluent-bit-collector-zero-trust
+  name: fluent-bit-collector-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

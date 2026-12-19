@@ -6,7 +6,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: postgres-config-zero-trust
+  name: postgres-config-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

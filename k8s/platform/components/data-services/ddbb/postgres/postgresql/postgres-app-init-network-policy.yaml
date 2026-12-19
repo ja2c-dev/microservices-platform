@@ -1,11 +1,11 @@
 # Egress del Job postgres-app-init (PostSync) hacia postgres-rw:5432.
 # El job crea los roles y BBDD de aplicación en el Cluster CNPG; sin esta regla
 # default-deny-all descarta el SYN. El lado ingress del par ya está en
-# cnpg-instances-zero-trust (fromEndpoints app=postgres-app-init -> 5432).
+# cnpg-instances-zta (fromEndpoints app=postgres-app-init -> 5432).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: postgres-app-init-egress-zero-trust
+  name: postgres-app-init-egress-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

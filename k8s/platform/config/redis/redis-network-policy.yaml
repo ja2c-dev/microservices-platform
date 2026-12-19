@@ -1,11 +1,11 @@
 # Scrape de Prometheus -> exporter del Redis standalone (post-deploy).
-# Complementa redis-zero-trust en components/ (consumidores GitLab/redis-insight).
+# Complementa redis-zta en components/ (consumidores GitLab/redis-insight).
 # Egress del lado cliente: prometheus-scrape-network-policy (:9121) en
 # config/prometheus-stack/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: redis-config-zero-trust
+  name: redis-config-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

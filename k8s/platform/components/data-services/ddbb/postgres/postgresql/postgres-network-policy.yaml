@@ -1,7 +1,7 @@
 # Ingress de consumidores EXTERNOS del Cluster PostgreSQL: GitLab, SonarQube
 # y Nexus. Vive en el componente (no en config/): es dependencia de arranque —
 # sin ella los consumidores no pasan sus init containers (default-deny-all
-# dropea el SYN y cnpg-instances-zero-trust solo cubre operator, réplicas y
+# dropea el SYN y cnpg-instances-zta solo cubre operator, réplicas y
 # clientes internos del propio kustomization). El scrape de Prometheus (9187)
 # va en config/postgres/postgres-network-policy.yaml (post-deploy).
 # CNP (estándar de la plataforma; antes era NP nativa — mismas reglas 1:1,
@@ -9,7 +9,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: postgres-zero-trust
+  name: postgres-zta
   namespace: data-services
   labels:
     part-of: microservices-platform

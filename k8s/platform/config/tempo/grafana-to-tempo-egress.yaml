@@ -1,7 +1,7 @@
 # Egress de Grafana hacia Tempo (API HTTP 3200) para el datasource de trazas.
 # Compañero de tempo-grafana-datasource.yaml: sin esta regla las consultas de
 # trazas mueren en el default-deny de Grafana (hallazgo C-05 del informe de
-# validación). El ingress en el lado Tempo vive en tempo-config-zero-trust
+# validación). El ingress en el lado Tempo vive en tempo-config-zta
 # (config/tempo/tempo-network-policy.yaml).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

@@ -6,7 +6,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: kiali-zero-trust
+  name: kiali-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

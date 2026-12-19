@@ -1,12 +1,12 @@
 # Flujos post-deploy de OpenSearch: envío de logs de Fluent Bit, scrape de
-# Prometheus, y UI de Dashboards por istio-ingressgateway. Complementa opensearch-zero-trust
-# y opensearch-dashboards-zero-trust en components/ (cluster + cliente interno).
+# Prometheus, y UI de Dashboards por istio-ingressgateway. Complementa opensearch-zta
+# y opensearch-dashboards-zta en components/ (cluster + cliente interno).
 # Egress del lado cliente: config/fluent-bit-collector/fluent-bit-network-policy.yaml,
 # prometheus-scrape-network-policy y istio-ingressgateway (istio-system exento: sin egress CNP).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: opensearch-config-zero-trust
+  name: opensearch-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform
@@ -38,7 +38,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: opensearch-dashboards-config-zero-trust
+  name: opensearch-dashboards-config-zta
   namespace: monitoring
   labels:
     part-of: microservices-platform

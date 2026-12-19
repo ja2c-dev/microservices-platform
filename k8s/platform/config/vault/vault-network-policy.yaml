@@ -1,9 +1,9 @@
 # Ingress post-deploy de Vault server: UI por istio-ingressgateway y scrape de Prometheus.
-# Complementa vault-zero-trust en components/ (ESO + Vault Config Operator).
+# Complementa vault-zta en components/ (ESO + Vault Config Operator).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vault-config-zero-trust
+  name: vault-config-zta
   namespace: secrets-manager
   labels:
     part-of: microservices-platform

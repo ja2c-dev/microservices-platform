@@ -1,12 +1,12 @@
 # Flujos post-deploy de SonarQube: UI/API por istio-ingressgateway, scrape de Prometheus,
 # push del scanner de Jenkins y egress del webhook de quality gate hacia Jenkins.
-# Complementa sonarqube-zero-trust en components/ (egress Postgres + DNS + probes).
+# Complementa sonarqube-zta en components/ (egress Postgres + DNS + probes).
 # Egress del lado cliente: istio-ingressgateway (istio-system exento: sin egress CNP) y prometheus-scrape-network-policy.
 # Ingress del lado Jenkins del webhook: config/jenkins/jenkins-network-policy.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: sonarqube-config-zero-trust
+  name: sonarqube-config-zta
   namespace: devops-tools
   labels:
     part-of: microservices-platform

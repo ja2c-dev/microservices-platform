@@ -4,7 +4,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: argocd-config-zero-trust
+  name: argocd-config-zta
   namespace: argocd
 spec:
   endpointSelector:

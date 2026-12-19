@@ -22,11 +22,13 @@ metadata:
 spec:
   hard:
 
-    requests.cpu: "700m"
-    requests.memory: "1.5Gi"
+    # N-07: +sidecar (50m/pod). Con defaultRequest 100m del LimitRange,
+    # 5 pods consumen 5×(100m+50m)=750m > antigua cuota de 700m → Pending.
+    requests.cpu: "1200m"
+    requests.memory: "2.5Gi"
 
-    limits.cpu: "900m"
-    limits.memory: "2Gi"
+    limits.cpu: "1500m"
+    limits.memory: "3Gi"
 
     pods: "10"
 ---

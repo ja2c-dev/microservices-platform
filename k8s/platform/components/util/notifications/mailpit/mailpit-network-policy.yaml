@@ -5,7 +5,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: mailpit-zero-trust
+  name: mailpit-zta
   namespace: notifications
   labels:
     part-of: microservices-platform

@@ -7,7 +7,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-config-presync-zero-trust
+  name: gitlab-config-presync-zta
   namespace: repositories
   labels:
     part-of: microservices-platform
@@ -88,13 +88,13 @@ spec:
             - port: "6379"
               protocol: TCP
 ---
-# Espejo de gitlab-zero-trust para los subcharts con labels MODERNOS
+# Espejo de gitlab-zta para los subcharts con labels MODERNOS
 # (certmanager controller/webhook/cainjector llevan app.kubernetes.io/instance=gitlab
 # pero NO release=gitlab). Mismas reglas para que el esquema de labels no decida cobertura.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-modern-subcharts-config-presync-zero-trust
+  name: gitlab-modern-subcharts-config-presync-zta
   namespace: repositories
   labels:
     part-of: microservices-platform
@@ -172,7 +172,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: gitlab-certmanager-webhook-config-presync-zero-trust
+  name: gitlab-certmanager-webhook-config-presync-zta
   namespace: repositories
   labels:
     part-of: microservices-platform

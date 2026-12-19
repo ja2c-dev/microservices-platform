@@ -1,7 +1,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vault-zero-trust
+  name: vault-zta
   namespace: secrets-manager
   labels:
     part-of: microservices-platform
@@ -47,7 +47,7 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: vault-agent-injector-zero-trust
+  name: vault-agent-injector-zta
   namespace: secrets-manager
   labels:
     part-of: microservices-platform

@@ -1,12 +1,12 @@
 # Flujos post-deploy de Headlamp (fichero UNIFICADO, migrado de NP nativa a
 # CNP por el estándar Cilium-only): UI desde el edge y scrape de Prometheus.
-# Complementa headlamp-zero-trust en components/ (API server + probes).
+# Complementa headlamp-zta en components/ (API server + probes).
 # Egress del lado cliente: istio-ingressgateway (istio-system exento) y
 # prometheus-scrape-network-policy en config/prometheus-stack/.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: headlamp-config-zero-trust
+  name: headlamp-config-zta
   namespace: headlamp
   labels:
     part-of: microservices-platform

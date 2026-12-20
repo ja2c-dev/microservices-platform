@@ -109,7 +109,7 @@ def allowlisted(allow: dict, basename: str, entity: str, ports: set[str]) -> boo
 
 def scan_file(path: Path, allow: dict, verbose: bool) -> tuple[list[str], list[str]]:
     """Devuelve (fallos, hallazgos-exentos) para un fichero YAML."""
-    rel = path.relative_to(ROOT).as_posix()
+    rel = path.resolve().relative_to(ROOT).as_posix()
     base = path.name
     fails: list[str] = []
     exempt: list[str] = []

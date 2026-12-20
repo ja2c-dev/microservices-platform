@@ -554,13 +554,35 @@ fi
 # Prerequisito de nodo: iscsid activo (open-iscsi). Sin él el
 # preUpgradeChecker del chart aborta el upgrade con error legible.
 log_info "Ejecutando: helm upgrade --install longhorn longhorn/longhorn --version $LONGHORN_VERSION --namespace longhorn-system --create-namespace -f $LONGHORN_VALUES --wait"
-helm upgrade --install longhorn longhorn/longhorn \
+if helm upgrade --install longhorn longhorn/longhorn \
     --version "$LONGHORN_VERSION" \
     --namespace longhorn-system \
     --create-namespace \
     -f "$LONGHORN_VALUES" \
-    --wait --timeout 10m
-log_success "Longhorn instalado correctamente."
+    --wait --timeout 10m; then
+    log_success "Longhorn instalado correctamente."
+else
+    # Fallo tolerado: el prerequisito de nodo (open-iscsi/nfs, README §2)
+    # ausente u otro error no debe detener el bootstrap. Se restaura un
+    # StorageClass default utilizable y se continúa con el provisioner
+    # del distro.
+    log_warning "Longhorn no se instaló (revisa prerequisitos de nodo: open-iscsi + nfs, README §2)."
+    log_warning "Se continúa con el storage provisioner por defecto del cluster."
+    fallback_sc="$(echo "$existing_default_sc" | head -1)"
+    if [ -z "$fallback_sc" ]; then
+        fallback_sc="$(kubectl get sc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -v '^longhorn' | head -1 || true)"
+    fi
+    if [ -n "$fallback_sc" ]; then
+        kubectl annotate sc "$fallback_sc" storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null 2>&1 || true
+        log_info "StorageClass por defecto restaurado: $fallback_sc"
+    else
+        # Sin Longhorn ni provisioner del distro: ningún PVC resolvería —
+        # no tiene sentido continuar el bootstrap.
+        log_error "Longhorn falló y el cluster no tiene otro storage provisioner."
+        log_error "Instala el prerequisito de nodo (open-iscsi + nfs, README §2) o un provisioner antes de reintentar."
+        exit 1
+    fi
+fi
 
 # ============================================
 # Fase 2: metrics-server — Helm directo, antes de Foundation.

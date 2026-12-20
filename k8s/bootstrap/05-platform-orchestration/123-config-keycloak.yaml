@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: config-keycloak
+  namespace: argocd
+  labels:
+    platform.dev/part-of: microservices-platform
+    platform.dev/wave: "123"
+    platform.dev/stage: config
+    platform.dev/group: identity
+  annotations:
+    # ZT-08/ZT-18 post-deploy: HTTPRoute keycloak.dev.lab + BackendTLSPolicy
+    # (TLS upstream nativo :8443) + CNP ingress gateway->8443. Debe aplicarse
+    # DESPUÉS del componente (wave 15) y del cert keycloak-tls.
+    argocd.argoproj.io/sync-wave: "123"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
+    targetRevision: HEAD
+    # NOTA: el directorio se llama 'keycloack' (typo heredado del repo).
+    path: k8s/platform/config/keycloack
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: identity
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

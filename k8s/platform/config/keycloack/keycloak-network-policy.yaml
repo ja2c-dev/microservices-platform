@@ -1,0 +1,26 @@
+# Ingress post-deploy de Keycloak: el único consumidor del listener :8443 es el
+# istio-ingressgateway (HTTPRoute keycloak.dev.lab). El arranque
+# (keycloak-zta en components/) solo abre egress a postgres:5432 — esta puerta
+# se mantiene aquí por el principio boot-mínimo.
+# La sonda kubelet :9000 llega como entidad host y vive en
+# ambient-enrollment/00-probe-exceptions (probe-exception-identity-zta).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: keycloak-config-zta
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: istio-system
+            app.kubernetes.io/name: istio-ingressgateway
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP

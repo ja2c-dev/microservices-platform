@@ -1,0 +1,22 @@
+# TLS upstream del backend keycloak:8443 (ZT-18): el gateway verifica el cert
+# del listener nativo contra la CA de plataforma (ConfigMap platform-ca de
+# trust-manager, este mismo ns) y el hostname contra el SAN de keycloak-tls.
+# CRD experimental v1alpha3 — soporte en Istio 1.32+ (mismo patrón que vault).
+apiVersion: gateway.networking.k8s.io/v1alpha3
+kind: BackendTLSPolicy
+metadata:
+  name: keycloak-backend-tls
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: keycloak
+  validation:
+    hostname: keycloak.identity.svc.cluster.local
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: platform-ca

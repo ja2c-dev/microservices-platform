@@ -17,10 +17,13 @@ entries:
   - file: coredns-ingress-protection.yaml
     entity: host
     reason: "DNS desde procesos del nodo + sondas kubelet 8080/8181 (CCNP fundacional, previa a la consolidación)"
-  - file: kube-system-zero-trust.yaml
+  - file: kube-system-network-policy.yaml
     entity: host
-    reason: "ZT-11: forward DNS de coredns al resolver del nodo (resolv.conf minikube)"
-  - file: kube-system-zero-trust.yaml
+    reason: "ZT-11: forward DNS de coredns al resolver del nodo (resolv.conf minikube) + relay→agente hubble-peer :4244"
+  - file: kube-system-network-policy.yaml
+    entity: remote-node
+    reason: "ZT-11: hubble-relay→agentes Cilium :4244 en topologías multi-nodo (en single-node no aparece)"
+  - file: kube-system-network-policy.yaml
     entity: world
     reason: "ZT-11: cubre upstream DNS externo si resolv.conf no apunta al nodo; candidato a reducir tras verificación runtime"
   - file: istio-system-network-policy.yaml

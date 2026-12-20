@@ -85,13 +85,14 @@ server:
         - sh
         - -c
         - tail -n+1 -F /vault/audit/audit.log 2>/dev/null || sleep infinity
+      # LimitRange de secrets-manager: min 50m cpu / 64Mi mem por contenedor.
       resources:
         requests:
-          cpu: 10m
-          memory: 16Mi
+          cpu: 50m
+          memory: 64Mi
         limits:
           cpu: 50m
-          memory: 32Mi
+          memory: 64Mi
       volumeMounts:
         - name: audit
           mountPath: /vault/audit

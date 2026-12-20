@@ -93,6 +93,57 @@ spec:
             - port: "53"
               protocol: TCP
 ---
+# Egress DNS para TODO kube-system: kube-system-egress-apiserver-zta
+# (selector {} + reglas egress) activa egress-default-deny en todos los
+# pods del namespace — sin esta regla hubble-relay, metrics-server y
+# cualquier addon no resuelven DNS (i/o timeout a 10.96.0.10:53).
+# La CCNP dns-allowlist-clusterwide excluye kube-system a propósito
+# (CoreDNS reenvía upstream sin filtrado L7), así que la regla DNS del
+# namespace vive aquí como L4 hacia los endpoints de kube-dns.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kube-system-egress-dns-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+---
+# hubble-relay conecta con hubble-peer.kube-system:443 para descubrir los
+# agentes; el servicio DNAT a los agentes Cilium host-network en :4244
+# (entidad host en single-node; remote-node en multi-nodo). Sin esta
+# regla el pod muere en CrashLoopBackOff ("dial tcp ...:443 i/o timeout")
+# y helm --wait de Fase 0 nunca completa.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hubble-relay-egress-peer-zta
+  namespace: kube-system
+  labels:
+    part-of: microservices-platform
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s-app: hubble-relay
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "4244"
+              protocol: TCP
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

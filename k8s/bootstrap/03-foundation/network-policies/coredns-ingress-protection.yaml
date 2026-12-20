@@ -18,6 +18,11 @@ spec:
             k8s:io.cilium.k8s.namespace.labels.part-of: microservices-platform
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
+        # longhorn-system lo crea Helm (Fase 1, antes de Foundation) y los
+        # pods CSI necesitan resolver longhorn-backend; excepción explícita
+        # para no depender del label part-of en un namespace gestionado por Helm.
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: longhorn-system
       toPorts:
         - ports:
             - port: "53"

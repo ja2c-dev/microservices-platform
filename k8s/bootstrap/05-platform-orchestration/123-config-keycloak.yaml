@@ -20,8 +20,7 @@ spec:
   source:
     repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    # NOTA: el directorio se llama 'keycloack' (typo heredado del repo).
-    path: k8s/platform/config/keycloack
+    path: k8s/platform/config/keycloak
   destination:
     server: https://kubernetes.default.svc
     namespace: identity

@@ -1,12 +1,12 @@
-# ZT-08 §"Puertas Cilium de identity": entrada a keycloak:8443 (TLS nativo)
-# SOLO desde el ingress gateway de Istio. Los clientes OIDC (Grafana, ArgoCD,
-# Vault…) validan el issuer `keycloak.dev.lab` → resuelven contra el gateway
-# público, no pod-a-pod: no necesitan puerta directa al backend. Sondas
-# kubelet :9000 en 00-probe-exceptions; scrape Prometheus :9000 se abrirá
-# cuando exista su ServiceMonitor (regla ZT-42).
-# Egress de Keycloak: al cluster CNPG COMPARTIDO `postgres` en data-services
-# (5432) — el diseño ZT-08 pedía CNPG dedicado; compartido por decisión del
-# usuario para ahorrar recursos. DNS ya cubierto por la CCNP clusterwide.
+# ZT-08 §"Puertas Cilium de identity" — SOLO condiciones mínimas de arranque
+# (convención del repo: la CNP del componente cubre boot deps; las puertas de
+# servicio van en config/ post-deploy, ver postgres-app-init vs config/postgres).
+# Egress de Keycloak al arrancar: al cluster CNPG COMPARTIDO `postgres` en
+# data-services (5432) + DNS por CCNP; sondas kubelet :9000 por excepción
+# host en 00-probe-exceptions. Todo lo demás queda bajo el default-deny del ns.
+# NOTA: el ingress :8443 desde istio-ingressgateway NO se abre aquí — no es
+# dependencia de boot; se creará junto a la VirtualService/BackendTLSPolicy
+# en el despliegue ZT-08 (config/identity/, post-deploy).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -18,15 +18,6 @@ spec:
   endpointSelector:
     matchLabels:
       app: keycloak
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: istio-system
-            app.kubernetes.io/name: istio-ingressgateway
-      toPorts:
-        - ports:
-            - port: "8443"
-              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

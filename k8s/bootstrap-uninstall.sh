@@ -47,6 +47,7 @@ NAMESPACES=(
     "repositories"
     "security"
     "secrets-manager"
+    "identity"
 )
 
 # StorageClasses creadas por Foundation
@@ -56,7 +57,7 @@ STORAGE_CLASSES=("local-default" "nfs")
 CLUSTERWIDE_POLICIES=("dns-allowlist-clusterwide" "coredns-ingress-protection")
 
 # Nombres de ClusterRoles, ClusterRoleBindings y Webhooks creados por bootstrap.sh y las apps de ArgoCD
-CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis|cnpg|cloudnative-pg|rabbitmq|traefik|istio|kiali|trust-manager|prometheus|trivy|tempo|headlamp|opensearch|fluent-bit|mailpit|pgadmin|gitlab|jenkins|nexus|sonarqube"
+CLUSTER_PATTERN="argocd|cert-manager|external-secrets|externalsecret|secretstore|vault|redis|cnpg|cloudnative-pg|rabbitmq|traefik|istio|kiali|trust-manager|prometheus|trivy|tempo|headlamp|opensearch|fluent-bit|mailpit|pgadmin|gitlab|jenkins|nexus|sonarqube|cilium|hubble"
 
 # Grupos de API de los CRDs instalados (ArgoCD, cert-manager y trust-manager, ESO, VCO, Redis Operator, CNPG, RabbitMQ,
 # Istio, Kiali, Gateway API, Prometheus, Trivy; traefik.* solo para limpiar instalaciones antiguas)
@@ -550,6 +551,23 @@ for ccnp in "${CLUSTERWIDE_POLICIES[@]}"; do
         fi
     fi
 done
+
+# Residuos en namespaces que este script no borra (default, kube-system,
+# kubernetes-dashboard...): istiod inyecta istio-ca-* en cada namespace y
+# quedan huérfanos al desinstalar istio-system.
+log_info "Limpiando configmaps istio-ca-* inyectados por istiod..."
+kubectl delete configmap istio-ca-crl istio-ca-root-cert -A --ignore-not-found >/dev/null 2>&1 || true
+
+# Leases de leader-election que nadie reclama tras desinstalar
+# (cert-manager-*, cilium-operator-*). kube-system nunca se borra.
+log_info "Limpiando leases de leader-election huérfanos en kube-system..."
+kubectl get leases -n kube-system -o name 2>/dev/null | grep -E "$CLUSTER_PATTERN" \
+    | xargs -r kubectl delete -n kube-system --ignore-not-found >/dev/null 2>&1 || true
+
+# CNPs de Foundation en kube-system (el namespace no se borra). Deben
+# eliminarse antes de que FASE 8 quite los CRDs de cilium; con
+# KEEP_CILIUM=true un deny-all residual seguiría bloqueando el cluster.
+kubectl delete cnp -n kube-system --all --ignore-not-found >/dev/null 2>&1 || true
 phase_done "FASE 7"
 
 # ============================================

@@ -13,16 +13,9 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: mailpit
-  ingress:
-    # Probes del kubelet (UI/health en 8025)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "8025"
-              protocol: TCP
-    # Ingress SMTP de consumidores (1025, puerto de POD) va en
-    # config/mailpit/mailpit-smtp-network-policy.yaml
+  # Sin ingress de arranque: probe host 8025 en 00-probe-exceptions.yaml (ZT-03).
+  # Ingress SMTP de consumidores (1025, puerto de POD) va en
+  # config/mailpit/mailpit-smtp-network-policy.yaml
   # Egress mínimo: solo DNS. En Cilium, la presencia de al menos una regla
   # egress activa el default-deny para todo lo demás (es un catch-all:
   # no reenvía a ningún SMTP externo ni necesita nada más).

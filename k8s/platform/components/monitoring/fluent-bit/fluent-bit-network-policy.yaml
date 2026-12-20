@@ -15,15 +15,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: fluent-bit-collector
       app.kubernetes.io/instance: fluent-bit-collector
-  ingress:
-    # Probes del kubelet (httpGet /api/v1/health, puerto http 2020)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "2020"
-              protocol: TCP
-    # Scrape de Prometheus va en config/fluent-bit-collector/fluent-bit-network-policy.yaml
+  # Sin ingress de arranque: probe host 2020 en 00-probe-exceptions.yaml (ZT-03).
+  # Scrape de Prometheus va en config/fluent-bit-collector/fluent-bit-network-policy.yaml
   egress:
     # Filtro kubernetes: enriquecimiento de metadatos vía API server
     # (443/6443/8443: puertos efectivos del API server en Minikube)

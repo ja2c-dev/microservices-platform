@@ -1,4 +1,4 @@
-# Flujos post-deploy de fluent-bit: scrape de Prometheus y envío de logs a
+# Flujos post-deploy de fluent-bit: scrape de Prometheus y envÃ­o de logs a
 # OpenSearch. Complementa fluent-bit-collector-zta en components/
 # (probes host + egress API server). El ingress del lado servidor en
 # OpenSearch va en config/opensearch/.
@@ -24,11 +24,11 @@ spec:
         - ports:
             - port: "2020"
               protocol: TCP
-    # Probes del kubelet: excepción host→:2020 en
-    # config/ambient-enrollment/03-probe-exceptions.yaml (PROMPT 3 — sidecar).
+    # Probes del kubelet: excepciÃ³n hostâ†’:2020 en
+    # config/ambient-enrollment/00-probe-exceptions.yaml (PROMPT 3 â€” sidecar).
   egress:
-    # Envío de logs a OpenSearch (HTTP 9200); fluent-bit bufferiza y reintenta
-    # si esta regla aún no está aplicada
+    # EnvÃ­o de logs a OpenSearch (HTTP 9200); fluent-bit bufferiza y reintenta
+    # si esta regla aÃºn no estÃ¡ aplicada
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring

@@ -16,16 +16,9 @@ spec:
     matchLabels:
       app: sonarqube
       release: sonarqube
-  ingress:
-    # Probes del kubelet (httpGet /api/system/status, puerto 9000)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-    # UI (istio-ingressgateway), métricas (Prometheus) y scanner de Jenkins van en
-    # config/sonarqube/sonarqube-network-policy.yaml (post-deploy)
+  # Sin ingress de arranque: probe host 9000 en 00-probe-exceptions.yaml (ZT-03).
+  # UI (istio-ingressgateway), métricas (Prometheus) y scanner de Jenkins van en
+  # config/sonarqube/sonarqube-network-policy.yaml (post-deploy)
   egress:
     # PostgreSQL compartido (data-services)
     - toEndpoints:

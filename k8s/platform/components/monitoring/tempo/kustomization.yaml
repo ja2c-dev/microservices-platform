@@ -9,9 +9,6 @@ labels:
       platform.dev/component: tempo
     includeSelectors: false
 
-resources:
-  - tempo-network-policy.yaml
-
 helmCharts:
   - name: tempo
     repo: https://grafana-community.github.io/helm-charts

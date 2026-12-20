@@ -12,20 +12,15 @@ spec:
     matchLabels:
       app.kubernetes.io/name: rabbitmq-cluster-operator
   ingress:
-    # Probes /healthz y /readyz del kubelet (entidad host)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "8081"
-              protocol: TCP
+    # ZT-03: probes 8081 y la variante host del webhook 9443 se consolidaron en
+    # config/ambient-enrollment/00-probe-exceptions.yaml (única fuente host).
     # Webhook de admisión (operador >= 2.23.x): el API server LLAMA al operador
     # en 9443 para mutar/validar cada RabbitmqCluster. failurePolicy: Fail —
     # sin esta regla ningún CR rabbitmqcluster podría crearse ni actualizarse.
-    # En minikube el tráfico del API server llega como entidad host; en clusters
-    # con API externo como kube-apiserver. Se admiten ambas.
+    # En minikube el tráfico del API server llega como entidad host → cubierto
+    # por la excepción 9443 del fichero de sondas (E-18 pendiente); aquí queda
+    # kube-apiserver para clusters con API externo.
     - fromEntities:
-        - host
         - kube-apiserver
       toPorts:
         - ports:
@@ -55,17 +50,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: rabbitmq # Label que el operador pone a los pods del RabbitmqCluster
   ingress:
-    # Readiness del kubelet (tcpSocket). C2-05: con disableNonTLSListeners el
-    # operador apunta los probes a los puertos TLS 5671/15671 (NO VERIFICADO —
-    # si el probe sigue yendo al nombre "amqp", revisar tras el flip).
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "5671"
-              protocol: TCP
-            - port: "15671"
-              protocol: TCP
+    # ZT-03: readiness del kubelet (tcpSocket 5671/15671) consolidado en
+    # 00-probe-exceptions.yaml [NO VERIFICADO E-03].
     # Clustering entre miembros (epmd + clustering)
     - fromEndpoints:
         - matchLabels:

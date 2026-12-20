@@ -25,8 +25,13 @@
 # verdict "L3-Only INGRESS ALLOWED" (verificado en hubble-relay). Estas CNP
 # quedan como defensa documentada/forward-compat, no como condición de
 # Readiness en esta versión.
-# Puertos NO incluidos a propósito: webhooks del apiserver — cubiertos por
-# `fromEntities: kube-apiserver` en las CNP base.
+# Ampliación ZT-03 (consolidación total de puertas host):
+#   - Webhooks del apiserver que en minikube llegan como entidad `host`
+#     (E-18 pendiente: `kube-apiserver` no matchea en esta topología):
+#     rabbitmq-operator 9443, vco 9443 — sonda=servicio, conservados [?].
+#   - port-forward del operador (llega como `host`): hubble-ui 8081.
+#   - EGRESS a host: prometheus scrapea métricas del nodo (kubelet 10250,
+#     cilium-agent 9962, hubble-metrics 9965) — CNP propia al final.
 # sync-wave 0: antes del retiro del label ambient (wave 5).
 ---
 apiVersion: cilium.io/v2
@@ -47,9 +52,9 @@ spec:
       toPorts:
         - ports:
             - port: "8025"
-              protocol: TCP
+              protocol: TCP # mailpit UI/health: sonda=servicio [?]
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # probe kubelet notifications (E-03 pendiente)
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -69,25 +74,25 @@ spec:
       toPorts:
         - ports:
             - port: "2020"
-              protocol: TCP
+              protocol: TCP # fluent-bit httpGet /api/v1/health
             - port: "3000"
-              protocol: TCP
+              protocol: TCP # grafana probe: sonda=servicio [?]
             - port: "3200"
-              protocol: TCP
+              protocol: TCP # tempo httpGet /ready: sonda=servicio [?]
             - port: "5601"
-              protocol: TCP
+              protocol: TCP # opensearch-dashboards /api/status: sonda=servicio [?]
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # probe kubelet monitoring (E-03 pendiente)
             - port: "9080"
-              protocol: TCP
+              protocol: TCP # alertmanager sidecar nginx basic-auth: sonda=servicio [?]
             - port: "9090"
-              protocol: TCP
+              protocol: TCP # prometheus-server /-/ready|live: sonda=servicio [?]
             - port: "9093"
-              protocol: TCP
+              protocol: TCP # alertmanager: sonda=servicio [?]
             - port: "9200"
-              protocol: TCP
+              protocol: TCP # opensearch probe: sonda=servicio [?]
             - port: "20001"
-              protocol: TCP
+              protocol: TCP # kiali probe: sonda=servicio [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -114,6 +119,14 @@ spec:
               protocol: TCP # CNPG instance status (liveness/readiness)
             - port: "8080"
               protocol: TCP # cnpg-operator, redis-insight
+            - port: "8081"
+              protocol: TCP # rabbitmq-cluster-operator /healthz /readyz
+            - port: "9443"
+              protocol: TCP # rabbitmq webhook admisión: apiserver llega como host en minikube [?]
+            - port: "5671"
+              protocol: TCP # rabbitmq readiness tcpSocket (TLS; sonda=servicio, NO VERIFICADO E-03) [?]
+            - port: "15671"
+              protocol: TCP # rabbitmq readiness mgmt-TLS (NO VERIFICADO E-03) [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -133,11 +146,11 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # ESO controller health/metrics probe
             - port: "8081"
-              protocol: TCP
+              protocol: TCP # ESO webhook/cert-controller probe
             - port: "9090"
-              protocol: TCP
+              protocol: TCP # trivy-operator httpGet /readyz
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -162,6 +175,8 @@ spec:
               protocol: TCP # vco probe
             - port: "8200"
               protocol: TCP # vault /v1/sys/health: sonda=servicio [?]
+            - port: "9443"
+              protocol: TCP # vco webhook mutación: apiserver llega como host en minikube [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -180,10 +195,16 @@ spec:
     - fromEntities: [host]
       toPorts:
         - ports:
+            - port: "2222"
+              protocol: TCP # gitlab-shell probes (ssh; sonda=servicio) [?]
+            - port: "6080"
+              protocol: TCP # cert-manager webhook subchart gitlab: /healthz
+            - port: "8075"
+              protocol: TCP # gitaly probes (grpc; sonda=servicio) [?]
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # gitlab (webservice/registry): sonda=servicio [?]
             - port: "8181"
-              protocol: TCP
+              protocol: TCP # gitlab workhorse internal: sonda=servicio [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -227,11 +248,11 @@ spec:
       toPorts:
         - ports:
             - port: "6060"
-              protocol: TCP
+              protocol: TCP # trust-manager readiness
             - port: "6080"
-              protocol: TCP
+              protocol: TCP # cert-manager-webhook health: sonda=servicio [?]
             - port: "8080"
-              protocol: TCP
+              protocol: TCP # cert-manager controller /healthz
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -251,7 +272,7 @@ spec:
       toPorts:
         - ports:
             - port: "4466"
-              protocol: TCP
+              protocol: TCP # headlamp probe: sonda=servicio [?]
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -345,6 +366,8 @@ spec:
         - ports:
             - port: "4443"
               protocol: TCP # metrics-server probes /livez /readyz
+            - port: "8081"
+              protocol: TCP # hubble-ui: probe kubelet + port-forward del operador [?]
             - port: "9234"
               protocol: TCP # cilium-operator health server
 ---
@@ -369,4 +392,35 @@ spec:
       toPorts:
         - ports:
             - port: "9000"
-              protocol: TCP
+              protocol: TCP # keycloak /health mgmt (sonda dedicada)
+---
+# EGRESS a host — excepción de nodo (ZT-07): prometheus scrapea métricas del
+# propio nodo (kubelet/cAdvisor :10250) y de los agentes hostNetwork de
+# Cilium (:9962 agente, :9965 hubble-metrics). En single-node llegan como
+# entidad `host`; en multi-nodo exigiría remote-node (familia C1-01).
+# Migrada desde config/prometheus-stack/prometheus-scrape-network-policy.yaml
+# para que este fichero siga siendo la única fuente de puertas host.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-node-scrape-exception-zta
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  egress:
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP # kubelet/cAdvisor
+            - port: "9962"
+              protocol: TCP # cilium-agent metrics (hostNetwork)
+            - port: "9965"
+              protocol: TCP # hubble-metrics (hostNetwork)

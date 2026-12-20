@@ -56,9 +56,10 @@ spec:
     matchLabels:
       app.kubernetes.io/name: vault-agent-injector
   ingress:
-    # Webhook de mutación (API server) y probes del kubelet: contenedor 8080
+    # Webhook de mutación (API server): contenedor 8080.
+    # ZT-03: el `host` de esta regla (sonda kubelet + apiserver-vía-host en
+    # minikube) se consolidó en 00-probe-exceptions.yaml (secrets-manager:8080).
     - fromEntities:
-        - host
         - kube-apiserver
       toPorts:
         - ports:

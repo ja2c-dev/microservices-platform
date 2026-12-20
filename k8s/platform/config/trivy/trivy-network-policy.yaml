@@ -10,15 +10,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: trivy-operator
   ingress:
-    # Probes del kubelet (httpGet /readyz, puerto 9090). Esta CNP activa el
-    # enforcement de ingress sobre el operador; sin esta regla las probes se
-    # dropean y el pod queda NotReady en bucle.
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "9090"
-              protocol: TCP
+    # ZT-03: probe host 9090 consolidado en 00-probe-exceptions.yaml (ns
+    # security, entrada probe-exception-security-zta).
     # Scrape de métricas desde Prometheus
     - fromEndpoints:
         - matchLabels:

@@ -27,22 +27,11 @@ entries:
     entity: "*"
     reason: "Edge ingress: world/remote-node/host → 80/443 es el punto de entrada declarado del gateway"
 
-  # --- Sondas kubelet en CNP de componente (pending ZT-03) -----------------
-  # Cada una de estas líneas host debe migrar a 00-probe-exceptions.yaml.
-  - {file: hubble-network-policy.yaml,         entity: host, pending: ZT-03, reason: "sonda/acceso host hubble-ui :8081"}
-  - {file: cert-manager-network-policy.yaml,   entity: host, pending: ZT-03, reason: "sonda kubelet cert-manager"}
-  - {file: trust-manager-network-policy.yaml,  entity: host, pending: ZT-03, reason: "sonda kubelet trust-manager"}
-  - {file: rabbitmq-network-policy.yaml,       entity: host, pending: ZT-03, reason: "sondas kubelet rabbitmq (3 reglas)"}
-  - {file: jenkins-network-policy.yaml,        entity: host, pending: ZT-03, reason: "sonda kubelet jenkins"}
-  - {file: sonarqube-network-policy.yaml,      entity: host, pending: ZT-03, reason: "sonda kubelet sonarqube"}
-  - {file: fluent-bit-network-policy.yaml,     entity: host, pending: ZT-03, reason: "sonda kubelet fluent-bit"}
-  - {file: opensearch-network-policy.yaml,     entity: host, pending: ZT-03, reason: "sonda kubelet opensearch"}
-  - {file: tempo-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet tempo"}
-  - {file: vault-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet vault"}
-  - {file: vco-network-policy.yaml,            entity: host, pending: ZT-03, reason: "sonda kubelet vault-config-operator"}
-  - {file: external-secret-network-policy.yaml, entity: host, pending: ZT-03, reason: "sonda kubelet ESO"}
-  - {file: kiali-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet kiali"}
-  - {file: mailpit-network-policy.yaml,        entity: host, pending: ZT-03, reason: "sonda kubelet mailpit"}
-  - {file: trivy-network-policy.yaml,          entity: host, pending: ZT-03, reason: "sonda kubelet trivy"}
-  - {file: gitlab-network-policy.yaml,         entity: host, pending: ZT-03, reason: "sondas kubelet gitlab + webhook cert-manager :6080 (3 reglas)"}
-  - {file: prometheus-scrape-network-policy.yaml, entity: host, pending: ZT-03, reason: "scraping/probe desde el nodo (node-exporter)"}
+  # --- ZT-03 COMPLETADO (Etapa 6) ------------------------------------------
+  # Las 16 puertas host de componente que vivían aquí como `pending` se
+  # consolidaron en config/ambient-enrollment/00-probe-exceptions.yaml:
+  #   sondas duplicadas → eliminadas de la CNP del componente;
+  #   puertos que faltaban → añadidos por ns (rabbitmq 8081/9443/5671/15671,
+  #   vco 9443, gitlab 2222/8075/6080, hubble-ui 8081);
+  #   egress prometheus→nodo (10250/9962/9965) → prometheus-node-scrape-
+  #   exception-zta. check-cnp-doors: 0 puertas host fuera del fichero.

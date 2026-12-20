@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # SIN `namespace:` global: los manifiestos son kind: Namespace (cluster-scoped),
-# cada uno lleva metadata.name explícito.
+# cada uno lleva metadata.name explÃ­cito.
 
 labels:
   - pairs:
@@ -10,14 +10,14 @@ labels:
       platform.dev/component: ambient-enrollment
     includeSelectors: false
 
-# PROMPT 3 — OPCIÓN C (flip completo ambient → sidecar).
+# PROMPT 3 â€” OPCIÃ“N C (flip completo ambient â†’ sidecar).
 # Orden dentro de la Application (argocd.argoproj.io/sync-wave por recurso):
-#   0 → 02-istiod-xds-allow-ccnp (xDS a istiod:15012) + 03-probe-exceptions
-#       (única puerta host → puertos de sonda) — ANTES del flip.
-#   5 → namespaces-add-ambient-labels.yaml (declara istio-injection=enabled;
-#       en recreación los ns nacen sin label ambient — nada que retirar).
-#   6 → 04-mesh-security.yaml (PeerAuthentication PERMISSIVE + AP L7 redis/
-#       rabbitmq) — solo cuando los peers ya llevan sidecar.
+#   0 â†’ 02-istiod-xds-allow-ccnp (xDS a istiod:15012) + 00-probe-exceptions
+#       (Ãºnica puerta host â†’ puertos de sonda) â€” ANTES del flip.
+#   5 â†’ namespaces-add-ambient-labels.yaml (declara istio-injection=enabled;
+#       en recreaciÃ³n los ns nacen sin label ambient â€” nada que retirar).
+#   6 â†’ 02-mesh-security.yaml (PeerAuthentication PERMISSIVE + AP L7 redis/
+#       rabbitmq) â€” solo cuando los peers ya llevan sidecar.
 # Eliminados: ambient-dataplane-baseline-ccnp + 20 *-required-from-enrollment
 # (los pods sidecar vuelven a tener identidad; el peaje ambient ya no aplica).
 resources:

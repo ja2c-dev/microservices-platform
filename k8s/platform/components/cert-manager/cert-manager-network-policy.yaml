@@ -35,13 +35,6 @@ spec:
         - ports:
             - port: "6443"
               protocol: TCP
-    # Probes del kubelet (health de controller/webhook/cainjector)
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "6080"
-              protocol: TCP
-            - port: "8080"
-              protocol: TCP
+    # ZT-03: probes host 6080/8080 consolidados en
+    # config/ambient-enrollment/00-probe-exceptions.yaml
     # Scrape de Prometheus (9402) va en config/cert-manager/cert-manager-network-policy.yaml (post-deploy).

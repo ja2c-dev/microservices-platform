@@ -19,7 +19,7 @@ operator:
   replicas: 1
 
 # Hubble habilitado (reversión 15-12-2026 de la decisión "sin Hubble", T13):
-# evidencia continua — verdicts de las ~100 políticas (120 del pico ambient
+# evidencia continua — verdicts de las 98 políticas (120 del pico ambient
 # menos 21 del peaje eliminado en el flip a sidecar — PROMPT 3), DNS, drops
 # anómalos — y base de evidencia de la migración a sidecar (Istio ambient
 # descartado: 11 namespaces pasan a istio-injection).

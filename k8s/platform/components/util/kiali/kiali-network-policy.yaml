@@ -14,14 +14,7 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: kiali
-  ingress:
-    # Probes del kubelet
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "20001"
-              protocol: TCP
+  # Sin ingress de arranque: probe host 20001 en 00-probe-exceptions.yaml (ZT-03).
   egress:
     # API server (lectura de recursos de Istio y del cluster)
     - toEntities:

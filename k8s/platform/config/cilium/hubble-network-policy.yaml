@@ -1,25 +1,25 @@
-# Contención de hubble-ui — PROMPT 3 Fase 5. Mismo criterio que
+# ContenciÃ³n de hubble-ui â€” PROMPT 3 Fase 5. Mismo criterio que
 # hubble-relay-allow-ui-only: la UI no autentica (cualquiera que llegue a
-# :8081 ve el mapa completo de flujos del clúster) y kube-system no tiene
-# default-deny → esta CNP es la única barrera. Por eso NO existe IngressRoute
+# :8081 ve el mapa completo de flujos del clÃºster) y kube-system no tiene
+# default-deny â†’ esta CNP es la Ãºnica barrera. Por eso NO existe IngressRoute
 # ni se publica: la ruta del operador es `kubectl port-forward`, que llega al
 # pod como entidad `host`.
 #
-# ÚNICA puerta host tolerada fuera de ambient-enrollment/03-probe-exceptions
-# (check-cnp-doors: excepción endurecida = fromEntities host CON toPorts y
+# ÃšNICA puerta host tolerada fuera de ambient-enrollment/00-probe-exceptions
+# (check-cnp-doors: excepciÃ³n endurecida = fromEntities host CON toPorts y
 # solo este puerto). Cubre dos consumidores que llegan como `host`:
-#   - sondas httpGet del kubelet → :8081
-#   - kubectl port-forward del operador → :8081
-# VERIFICADO upstream cilium 1.20.5 (versión fijada por bootstrap.sh):
-# deployment hubble-ui → labels k8s-app=hubble-ui, containerPort 8081.
+#   - sondas httpGet del kubelet â†’ :8081
+#   - kubectl port-forward del operador â†’ :8081
+# VERIFICADO upstream cilium 1.20.5 (versiÃ³n fijada por bootstrap.sh):
+# deployment hubble-ui â†’ labels k8s-app=hubble-ui, containerPort 8081.
 #
-# policyTypes [Ingress] explícito: el egress queda fuera de scope — la UI
+# policyTypes [Ingress] explÃ­cito: el egress queda fuera de scope â€” la UI
 # habla con hubble-relay:4245 y DNS sin enumerar (criterio del fichero relay:
 # restringir egress exige entidades host/remote-node y no compensa).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: hubble-ui-allow-probe-zta
+  name: hubble-ui-zta
   namespace: kube-system
   labels:
     part-of: microservices-platform
@@ -27,34 +27,39 @@ spec:
   endpointSelector:
     matchLabels:
       k8s-app: hubble-ui
-  policyTypes:
-    - Ingress
-  ingress:
-    - fromEntities:
-        - host
+  # Sin ingress propio: el deny lo aplica kube-system-default-deny (ZT-11);
+  # el único acceso sigue siendo kubectl port-forward vía host :8081, que vive
+  # en 00-probe-exceptions (probe-exception-kube-system, ZT-03).
+  egress:
+    # ZT-11 bugfix: kube-system-default-deny cubre EGRESS y dejó aislada la
+    # UI → hubble-relay:4245 (sin esta regla el mapa de flujos queda vacío).
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: hubble-relay
       toPorts:
         - ports:
-            - port: "8081"
+            - port: "4245"
               protocol: TCP
 
 ---
 
-# Contención de hubble-relay — PROMPT 2.5 FASE D. relay no autentica a sus
+# ContenciÃ³n de hubble-relay â€” PROMPT 2.5 FASE D. relay no autentica a sus
 # clientes: cualquiera que alcance :4245 streamea TODOS los flujos del cluster
 # (DNS, identidades, mapa de dependencias). kube-system no tiene default-deny,
-# así que esta CNP es la única barrera: ingress a relay solo desde hubble-ui.
-# Egress de relay (agentes :4244 host-network, DNS) fuera de scope — restringirlo
+# asÃ­ que esta CNP es la Ãºnica barrera: ingress a relay solo desde hubble-ui.
+# Egress de relay (agentes :4244 host-network, DNS) fuera de scope â€” restringirlo
 # exige entidades host/remote-node (familia C1-01) y no compensa.
 # Efecto colateral DECIDIDO: el port-forward del operador a relay llega como
-# tráfico de remote-node/host y queda cortado; la ruta del operador es
+# trÃ¡fico de remote-node/host y queda cortado; la ruta del operador es
 # `kubectl exec -n kube-system ds/cilium -- hubble observe` (socket local, RBAC).
-# NO añadir remote-node a la allowlist: reabriría la puerta estilo C1-01.
+# NO aÃ±adir remote-node a la allowlist: reabrirÃ­a la puerta estilo C1-01.
 # Labels verificados contra el render del chart 1.20.5 (svc hubble-relay :80 ->
 # targetPort grpc/:4245 del pod; deployment hubble-ui labels k8s-app=hubble-ui).
 # D.4 verificado en vivo (Cilium 1.20.5): las probes gRPC del kubelet a :4222
-# reciben verdict "L3-Only INGRESS ALLOWED" — la versión las exime de la CNP,
-# relay 1/1 Ready sin excepción explícita. Si una versión futura dejara de
-# eximirlas, añadir y documentar la excepción mínima (fromEntities host :4222).
+# reciben verdict "L3-Only INGRESS ALLOWED" â€” la versiÃ³n las exime de la CNP,
+# relay 1/1 Ready sin excepciÃ³n explÃ­cita. Si una versiÃ³n futura dejara de
+# eximirlas, aÃ±adir y documentar la excepciÃ³n mÃ­nima (fromEntities host :4222).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

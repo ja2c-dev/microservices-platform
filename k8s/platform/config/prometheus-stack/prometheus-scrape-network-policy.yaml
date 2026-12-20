@@ -229,20 +229,9 @@ spec:
               protocol: TCP
             - port: "8443"
               protocol: TCP
-    # Métricas de kubelet/cAdvisor (nodos) y de Cilium: los agentes y el servidor
-    # de métricas de Hubble son hostNetwork (:9962 agente, :9965 hubble) — el
-    # tráfico llega como entidad host en single-node (multi-nodo exigiría
-    # remote-node, familia C1-01; documentado en la CNP de relay).
-    - toEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "10250"
-              protocol: TCP
-            - port: "9962"
-              protocol: TCP
-            - port: "9965"
-              protocol: TCP
+    # ZT-03: métricas del nodo (kubelet 10250, cilium-agent 9962, hubble 9965)
+    # consolidadas en 00-probe-exceptions.yaml como
+    # prometheus-node-scrape-exception-zta (egress→host, excepción ZT-07).
 ---
 # Alertmanager: recibe alertas de Prometheus, sirve su UI vía el sidecar
 # nginx basic-auth del propio pod (9080, desde istio-ingressgateway) y el datasource de

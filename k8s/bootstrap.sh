@@ -1,6 +1,6 @@
 #!/bin/bash
 # bootstrap.sh
-# Script de bootstrap para desplegar la plataforma base (Cilium, Longhorn, metrics-server, Foundation, ArgoCD y Vault). El edge es el
+# Script de bootstrap para desplegar la plataforma base (Cilium, metrics-server, Foundation, ArgoCD y Vault). El edge es el
 # Gateway de Istio (Traefik retirado: cleanup_legacy_traefik elimina sus restos del cluster). Redis ya no se instala aquí: es un componente GitOps (Application redis, wave 06).
 # Ejecutar desde la raíz del repositorio: ./k8s/bootstrap/bootstrap.sh
 
@@ -15,8 +15,11 @@ cd "$REPO_ROOT"
 FOUNDATION_PATH="k8s/bootstrap/03-foundation"
 CILIUM_VALUES="k8s/bootstrap/00-cilium/cilium-values.yaml"
 CILIUM_VERSION="${CILIUM_VERSION:-1.20.5}"
-LONGHORN_VALUES="k8s/bootstrap/01-storage-provisioner/longhorn-values.yaml"
-LONGHORN_VERSION="${LONGHORN_VERSION:-1.13.1}"
+# Longhorn desactivado: iscsid del nodo minikube está roto (crash
+# 255, "Can not bind IPC socket" vs iscsid.socket de systemd) y los
+# volúmenes nunca hacen attach. Se usa el provisioner del distro.
+#LONGHORN_VALUES="k8s/bootstrap/01-storage-provisioner/longhorn-values.yaml"
+#LONGHORN_VERSION="${LONGHORN_VERSION:-1.13.1}"
 METRICS_SERVER_VALUES="k8s/bootstrap/02-metrics-server/metrics-server-values.yaml"
 METRICS_SERVER_VERSION="${METRICS_SERVER_VERSION:-3.14.0}"
 ARGOCD_VALUES="k8s/bootstrap/04-argocd/argocd-values.yaml"
@@ -467,10 +470,11 @@ if [ ! -f "$CILIUM_VALUES" ]; then
     exit 1
 fi
 
-if [ ! -f "$LONGHORN_VALUES" ]; then
-    log_error "No se encontró el archivo de valores para Longhorn: $LONGHORN_VALUES"
-    exit 1
-fi
+# Chequeo de values de Longhorn desactivado junto con su instalación.
+#if [ ! -f "$LONGHORN_VALUES" ]; then
+#    log_error "No se encontró el archivo de valores para Longhorn: $LONGHORN_VALUES"
+#    exit 1
+#fi
 
 if [ ! -f "$METRICS_SERVER_VALUES" ]; then
     log_error "No se encontró el archivo de valores para metrics-server: $METRICS_SERVER_VALUES"
@@ -532,10 +536,44 @@ kubectl wait --for=condition=Ready node --all --timeout=300s
 log_success "Cilium instalado correctamente."
 
 # ============================================
-# Fase 1: Longhorn (storage provisioner) — Helm directo, antes de
-# Foundation: los componentes hacen PVCs desde t=0 y los values no
-# declaran storageClassName → dependen del default del cluster.
+# Fase 1: StorageClass por defecto — Longhorn desactivado: iscsid
+# del nodo minikube se cae (crash 255, "Can not bind IPC socket"
+# vs iscsid.socket de systemd) y los volúmenes nunca hacen attach.
+# Los PVCs usan el provisioner del distro (en minikube el addon
+# storage-provisioner crea la SC `standard`, hostpath).
 # ============================================
+log_info "=== FASE 1: Asegurando StorageClass por defecto ==="
+default_sc="$(kubectl get sc 2>/dev/null | awk '/\(default\)/ {print $1}' | grep -v '^longhorn' | head -1 || true)"
+if [ -n "$default_sc" ]; then
+    log_info "StorageClass por defecto: $default_sc"
+else
+    # Ningún SC útil como default: marcar el primero no-longhorn o,
+    # si no hay ninguno, crear `standard` (minikube-hostpath) como
+    # hace el addon storage-provisioner de minikube.
+    default_sc="$(kubectl get sc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -v '^longhorn' | head -1 || true)"
+    if [ -n "$default_sc" ]; then
+        kubectl annotate sc "$default_sc" storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null 2>&1 || true
+        log_info "Marcado como default: $default_sc"
+    elif kubectl apply -f - >/dev/null 2>&1 <<'SC'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: standard
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: k8s.io/minikube-hostpath
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+SC
+    then
+        log_info "StorageClass 'standard' creado como default (minikube-hostpath)."
+    else
+        log_error "No hay StorageClass utilizable; los PVCs quedarán Pending."
+        exit 1
+    fi
+fi
+
+: <<'LONGHORN_DISABLED'
 log_info "=== FASE 1: Instalando Longhorn (storage provisioner) ==="
 
 # Si el release ya está deployed, omitir unmark+repo+upgrade: --wait
@@ -595,6 +633,7 @@ else
         fi
     fi
 fi
+LONGHORN_DISABLED
 
 # ============================================
 # Fase 2: metrics-server — Helm directo, antes de Foundation.

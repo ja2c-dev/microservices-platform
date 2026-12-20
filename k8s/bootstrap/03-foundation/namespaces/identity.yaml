@@ -55,7 +55,7 @@ spec:
       memory: "1Gi"
 
     min:
-      cpu: "250m"
+      cpu: "100m"  # min <= defaultRequest (250m invalidaba el LimitRange)
       memory: "125Mi"
 ---
 # 4. Aislamiento de Red (Default Deny All)

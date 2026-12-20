@@ -110,6 +110,17 @@ minikube start --cpus=8 --memory=20480 --disk-size=100g --driver=docker --cni=fa
 # metrics-server y el provisioner de storage los instala bootstrap.sh por Helm
 # (bootstrap/02-metrics-server/ y bootstrap/01-storage-provisioner/): no actives
 # los addons de minikube para no duplicarlos.
+
+# Longhorn (bootstrap/01-storage-provisioner) exige paquetes EN EL NODO, no en K8s:
+#   - open-iscsi: iscsiadm; sin el, longhorn-manager cae en CrashLoopBackOff
+#     ("failed to check environment ... iscsiadm: No such file or directory")
+#   - nfs-common: cliente NFS requerido por la comprobacion de entorno.
+#   - mount --make-rshared /: propagacion exigida por los engines de Longhorn.
+# Instalarlos tras minikube start y ANTES de bootstrap.sh (sobreviven a
+# minikube stop; hay que repetirlo tras minikube delete):
+minikube ssh -- sudo apt-get update -qq
+minikube ssh -- sudo apt-get install -y -qq open-iscsi nfs-common
+minikube ssh -- sudo mount --make-rshared /
 ```
 
 **Importante:** Asegúrate de que el driver docker esté correctamente instalado y que tu usuario tenga permisos para ejecutar docker sin sudo.

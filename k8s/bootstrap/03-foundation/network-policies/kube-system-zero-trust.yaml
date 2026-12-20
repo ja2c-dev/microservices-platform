@@ -39,10 +39,7 @@ metadata:
   labels:
     part-of: microservices-platform
 spec:
-  endpointSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
+  endpointSelector: {}  # sin reglas ingress/egress = deny-all (Cilium no tiene policyTypes)
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

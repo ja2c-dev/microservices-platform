@@ -504,7 +504,7 @@ fi
 if ! helm repo list 2>/dev/null | grep -q '^cilium[[:space:]]'; then
     log_info "Agregando repositorio cilium..."
     helm repo add cilium https://helm.cilium.io
-    helm repo update
+    helm repo update cilium  # acotado: un update global arrastra repos ajenos (ej. hashicorp 404)
 fi
 
 log_info "Ejecutando: helm upgrade --install cilium cilium/cilium --version $CILIUM_VERSION --namespace kube-system -f $CILIUM_VALUES --wait"
@@ -548,7 +548,7 @@ fi
 if ! helm repo list 2>/dev/null | grep -q '^longhorn[[:space:]]'; then
     log_info "Agregando repositorio longhorn..."
     helm repo add longhorn https://charts.longhorn.io
-    helm repo update
+    helm repo update longhorn
 fi
 
 # Prerequisito de nodo: iscsid activo (open-iscsi). Sin él el
@@ -577,7 +577,7 @@ else
     if ! helm repo list 2>/dev/null | grep -q '^metrics-server[[:space:]]'; then
         log_info "Agregando repositorio metrics-server..."
         helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/
-        helm repo update
+        helm repo update metrics-server
     fi
 
     log_info "Ejecutando: helm upgrade --install metrics-server metrics-server/metrics-server --version $METRICS_SERVER_VERSION --namespace kube-system -f $METRICS_SERVER_VALUES --wait"
@@ -621,7 +621,7 @@ log_info "=== FASE 4: Instalando ArgoCD ==="
 if ! helm repo list | grep -q "argo"; then
     log_info "Agregando repositorio argo..."
     helm repo add argo https://argoproj.github.io/argo-helm
-    helm repo update
+    helm repo update argo
 fi
 
 # Asegurar que el namespace argocd existe

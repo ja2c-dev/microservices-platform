@@ -39,7 +39,13 @@ metadata:
   labels:
     part-of: microservices-platform
 spec:
-  endpointSelector: {}  # sin reglas ingress/egress = deny-all (Cilium no tiene policyTypes)
+  endpointSelector: {}
+  # Reglas vacías: no seleccionan peers → deniegan todo ingress/egress
+  # (el CRD exige >=1 lista; sin regla alguna falla el anyOf).
+  ingress:
+    - {}
+  egress:
+    - {}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

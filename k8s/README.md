@@ -123,6 +123,20 @@ minikube ssh -- sudo apt-get install -y -qq open-iscsi nfs-common
 minikube ssh -- sudo mount --make-rshared /
 ```
 
+En el resto de distribuciones (k3s, microk8s, kubeadm, k0s) el prerequisito
+es el mismo pero se instala directamente en cada nodo con su package manager:
+
+```bash
+# Debian/Ubuntu:        sudo apt-get install -y open-iscsi nfs-common
+# RHEL/Rocky/Fedora:    sudo dnf install -y iscsi-initiator-utils nfs-utils
+# openSUSE:             sudo zypper install open-iscsi nfs-client
+sudo systemctl enable --now iscsid   # daemon iSCSI activo
+sudo mount --make-rshared /          # propagacion exigida por los engines de Longhorn
+```
+
+SOs inmutables (Talos, Flatcar, Bottlerocket): sin package manager en el nodo �
+iscsi+nfs se resuelven en la imagen del nodo o con extensiones del sistema.
+
 **Importante:** Asegúrate de que el driver docker esté correctamente instalado y que tu usuario tenga permisos para ejecutar docker sin sudo.
 
 **CNI:** el cluster se crea **sin CNI** (`--cni=false`). `bootstrap.sh` instala Cilium por Helm en `kube-system` (values en `k8s/bootstrap/00-cilium/cilium-values.yaml`, con `cni.exclusive: false` por istio-cni) y `bootstrap-uninstall.sh` lo desinstala (`KEEP_CILIUM=true` lo conserva). Si el cluster ya trae otro Cilium (p. ej. `--cni=cilium`), `bootstrap.sh` aborta: recréalo sin CNI. En otras distribuciones aplica lo mismo, cluster sin CNI (k3s: `--flannel-backend=none --disable-network-policy`).

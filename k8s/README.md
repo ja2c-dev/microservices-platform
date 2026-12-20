@@ -443,10 +443,10 @@ cumpliendo** estas reglas; se auditan en CI con
 
 - **Sin puertas de nodo fuera del fichero de sondas.** `fromEntities`/
   `toEntities` con `host`, `remote-node`, `world` o `cluster` solo viven en
-  `config/ambient-enrollment/00-probe-exceptions.yaml` (sondas kubelet) o con
+  `config/host-doors-bootstrap/` (sondas kubelet) o con
   entrada justificada en `platform/ci/doors-allowlist.yaml`.
 - **Si el workload tiene sondas kubelet, su CNP nace acompañada** de la
-  `probe-exception-<ns>` correspondiente en `00-probe-exceptions.yaml` (o la
+  `<ns>-from-host.yaml` correspondiente en `config/host-doors-bootstrap/` (o la
   entrada existente se amplía con su puerto).
 - **Prohibido siempre:** `ANY-PEER`, CIDR `169.254.x.x`, puertos `15001`/
   `15008`, `toEntities: cluster` y ficheros `*-required-from-enrollment`.

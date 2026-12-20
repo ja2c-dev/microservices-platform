@@ -56,7 +56,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: opensearch-dashboards
       app.kubernetes.io/instance: opensearch-dashboards
-  # Sin ingress de arranque: probe host 5601 en 00-probe-exceptions.yaml (ZT-03).
+  # Sin ingress de arranque: probe host 5601 en host-doors-bootstrap/ (ZT-03).
   # UI de istio-ingressgateway y scrape futuro de Prometheus van en config/opensearch/ (post-deploy)
   egress:
     # Consultas al backend OpenSearch (HTTP 9200, sin plugin de seguridad)

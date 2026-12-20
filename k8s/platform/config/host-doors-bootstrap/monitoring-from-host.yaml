@@ -1,0 +1,41 @@
+# host→pods de monitoring: sondas kubelet. Única fuente autorizada de puertas
+# host (I-01, check-cnp-doors). La mayoría son sonda=servicio [?]: el probe
+# golpea el mismo listener que la UI/servicio, no se puede separar — quedaría
+# auditado por check-cnp-doors tras la reducción fina de E-03.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitoring-from-host-zta
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: monitoring
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP # fluent-bit httpGet /api/v1/health
+            - port: "3000"
+              protocol: TCP # grafana probe: sonda=servicio [?]
+            - port: "3200"
+              protocol: TCP # tempo httpGet /ready: sonda=servicio [?]
+            - port: "5601"
+              protocol: TCP # opensearch-dashboards /api/status: sonda=servicio [?]
+            - port: "8080"
+              protocol: TCP # probe kubelet monitoring (E-03 pendiente)
+            - port: "9080"
+              protocol: TCP # alertmanager sidecar nginx basic-auth: sonda=servicio [?]
+            - port: "9090"
+              protocol: TCP # prometheus-server /-/ready|live: sonda=servicio [?]
+            - port: "9093"
+              protocol: TCP # alertmanager: sonda=servicio [?]
+            - port: "9200"
+              protocol: TCP # opensearch probe: sonda=servicio [?]
+            - port: "20001"
+              protocol: TCP # kiali probe: sonda=servicio [?]

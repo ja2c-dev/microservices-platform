@@ -26,8 +26,8 @@
 #      hacia el serving 4443 del pod.
 #
 # Sondas kubelet de kube-system (metrics-server 4443, cilium-operator 9234):
-# centralizadas en config/ambient-enrollment/00-probe-exceptions.yaml
-# (probe-exception-kube-system) — única fuente de puertas host (I-01).
+# centralizadas en config/host-doors-bootstrap/
+# (kube-system-from-host-zta) — única fuente de puertas host (I-01).
 # VERIFICAR en runtime: pods adicionales del addon manager no cubiertos por
 # estas reglas necesitan su propia CNP (la deny los aisla — efecto buscado).
 ---

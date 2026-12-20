@@ -3,7 +3,7 @@
 # servicio van en config/ post-deploy, ver postgres-app-init vs config/postgres).
 # Egress de Keycloak al arrancar: al cluster CNPG COMPARTIDO `postgres` en
 # data-services (5432) + DNS por CCNP; sondas kubelet :9000 por excepción
-# host en 00-probe-exceptions. Todo lo demás queda bajo el default-deny del ns.
+# host en host-doors-bootstrap/. Todo lo demás queda bajo el default-deny del ns.
 # NOTA: el ingress :8443 desde istio-ingressgateway NO se abre aquí — no es
 # dependencia de boot; se creará junto a la VirtualService/BackendTLSPolicy
 # en el despliegue ZT-08 (config/identity/, post-deploy).

@@ -13,7 +13,7 @@ spec:
     # 1. Kubelet: Health Checks (puerto 8081)
     # 2. API server: llamadas a los Webhooks (puerto 9443)
     # ZT-03: el `host` de esta regla (sonda 8081 + webhook 9443 llegando como
-    # host en minikube) se consolidó en 00-probe-exceptions.yaml.
+    # host en minikube) se consolidó en host-doors-bootstrap/.
     - fromEntities:
         - kube-apiserver
       toPorts:

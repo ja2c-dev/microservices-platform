@@ -34,4 +34,4 @@ spec:
         - ports:
             - port: "6443"
               protocol: TCP
-    # ZT-03: probe host 6060 consolidado en 00-probe-exceptions.yaml
+    # ZT-03: probe host 6060 consolidado en host-doors-bootstrap/

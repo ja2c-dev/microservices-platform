@@ -3,7 +3,7 @@
 # (keycloak-zta en components/) solo abre egress a postgres:5432 — esta puerta
 # se mantiene aquí por el principio boot-mínimo.
 # La sonda kubelet :9000 llega como entidad host y vive en
-# ambient-enrollment/00-probe-exceptions (probe-exception-identity-zta).
+# host-doors-bootstrap/ (identity-from-host-zta).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

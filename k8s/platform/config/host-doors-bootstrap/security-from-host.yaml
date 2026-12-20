@@ -1,0 +1,25 @@
+# host→pods de security: sondas kubelet. Única fuente autorizada de puertas
+# host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: security-from-host-zta
+  namespace: security
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: security
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP # ESO controller health/metrics probe
+            - port: "8081"
+              protocol: TCP # ESO webhook/cert-controller probe
+            - port: "9090"
+              protocol: TCP # trivy-operator httpGet /readyz

@@ -58,7 +58,7 @@ spec:
   ingress:
     # Webhook de mutación (API server): contenedor 8080.
     # ZT-03: el `host` de esta regla (sonda kubelet + apiserver-vía-host en
-    # minikube) se consolidó en 00-probe-exceptions.yaml (secrets-manager:8080).
+    # minikube) se consolidó en host-doors-bootstrap/ (secrets-manager:8080).
     - fromEntities:
         - kube-apiserver
       toPorts:

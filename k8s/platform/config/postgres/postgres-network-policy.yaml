@@ -1,6 +1,6 @@
 # Scrape de Prometheus -> exporter CNPG (post-deploy).
 # PROMPT 3: el peaje ambient de postgres fue retirado con el flip a sidecar;
-# las sondas del kubelet pasan por config/ambient-enrollment/00-probe-exceptions.yaml
+# las sondas del kubelet pasan por config/host-doors-bootstrap/
 # y el Job app-init queda fuera del mesh por neverInjectSelector de istiod
 # (config del mesh, no anotaciÃ³n del Job â€” no sidecar).
 apiVersion: cilium.io/v2

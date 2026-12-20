@@ -13,7 +13,7 @@ spec:
       app.kubernetes.io/name: rabbitmq-cluster-operator
   ingress:
     # ZT-03: probes 8081 y la variante host del webhook 9443 se consolidaron en
-    # config/ambient-enrollment/00-probe-exceptions.yaml (única fuente host).
+    # config/host-doors-bootstrap/ (única fuente host).
     # Webhook de admisión (operador >= 2.23.x): el API server LLAMA al operador
     # en 9443 para mutar/validar cada RabbitmqCluster. failurePolicy: Fail —
     # sin esta regla ningún CR rabbitmqcluster podría crearse ni actualizarse.
@@ -51,7 +51,7 @@ spec:
       app.kubernetes.io/name: rabbitmq # Label que el operador pone a los pods del RabbitmqCluster
   ingress:
     # ZT-03: readiness del kubelet (tcpSocket 5671/15671) consolidado en
-    # 00-probe-exceptions.yaml [NO VERIFICADO E-03].
+    # host-doors-bootstrap/ [NO VERIFICADO E-03].
     # Clustering entre miembros (epmd + clustering)
     - fromEndpoints:
         - matchLabels:

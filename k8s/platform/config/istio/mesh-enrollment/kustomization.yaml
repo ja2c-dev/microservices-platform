@@ -7,21 +7,22 @@ kind: Kustomization
 labels:
   - pairs:
       app.kubernetes.io/part-of: microservices-platform
-      platform.dev/component: ambient-enrollment
+      platform.dev/component: mesh-enrollment
     includeSelectors: false
 
 # PROMPT 3 â€” OPCIÃ“N C (flip completo ambient â†’ sidecar).
 # Orden dentro de la Application (argocd.argoproj.io/sync-wave por recurso):
-#   0 â†’ 02-istiod-xds-allow-ccnp (xDS a istiod:15012) + 00-probe-exceptions
-#       (Ãºnica puerta host â†’ puertos de sonda) â€” ANTES del flip.
-#   5 â†’ namespaces-add-ambient-labels.yaml (declara istio-injection=enabled;
+#   0 â†’ 02-istiod-xds-allow-ccnp (xDS a istiod:15012) â€” ANTES del flip.
+#   5 â†’ namespaces-add-mesh-labels.yaml (declara istio-injection=enabled;
 #       en recreaciÃ³n los ns nacen sin label ambient â€” nada que retirar).
 #   6 â†’ 02-mesh-security.yaml (PeerAuthentication PERMISSIVE + AP L7 redis/
 #       rabbitmq) â€” solo cuando los peers ya llevan sidecar.
+# host-doors-bootstrap/ VIVE EN config/host-doors-bootstrap/ (wave 4, Application
+# propia): las puertas host deben existir desde el boot para validar el
+# arranque por port-forward â€” no en esta wave tardÃ­a.
 # Eliminados: ambient-dataplane-baseline-ccnp + 20 *-required-from-enrollment
 # (los pods sidecar vuelven a tener identidad; el peaje ambient ya no aplica).
 resources:
   - 00-istiod-xds-allow-ccnp.yaml
-  - 00-probe-exceptions.yaml
-  - 01-namespaces-add-ambient-labels.yaml
+  - 01-namespaces-add-mesh-labels.yaml
   - 02-mesh-security.yaml

@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# SIN `namespace:` global: cada CNP lleva metadata.namespace explícito
+# (una por namespace de plataforma).
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: microservices-platform
+      platform.dev/component: host-doors
+    includeSelectors: false
+
+# Convención: <namespace>-from-host.yaml (ingress kubelet/apiserver/port-fwd)
+# y <namespace>-to-host.yaml (egress hacia entidad host). Única fuente
+# autorizada de puertas host — check-cnp-doors exenta este directorio.
+resources:
+  - cert-manager-from-host.yaml
+  - data-services-from-host.yaml
+  - devops-tools-from-host.yaml
+  - headlamp-from-host.yaml
+  - identity-from-host.yaml
+  - istio-system-from-host.yaml
+  - kiali-operator-from-host.yaml
+  - kube-system-from-host.yaml
+  # microservices-from-host.yaml — plantilla comentada; activar tras E-03
+  - monitoring-from-host.yaml
+  - monitoring-to-host.yaml
+  - notifications-from-host.yaml
+  - repositories-from-host.yaml
+  - secrets-manager-from-host.yaml
+  - security-from-host.yaml

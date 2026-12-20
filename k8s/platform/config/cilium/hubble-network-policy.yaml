@@ -5,7 +5,7 @@
 # ni se publica: la ruta del operador es `kubectl port-forward`, que llega al
 # pod como entidad `host`.
 #
-# ÃšNICA puerta host tolerada fuera de ambient-enrollment/00-probe-exceptions
+# ÃšNICA puerta host tolerada fuera de host-doors-bootstrap/
 # (check-cnp-doors: excepciÃ³n endurecida = fromEntities host CON toPorts y
 # solo este puerto). Cubre dos consumidores que llegan como `host`:
 #   - sondas httpGet del kubelet â†’ :8081
@@ -29,7 +29,7 @@ spec:
       k8s-app: hubble-ui
   # Sin ingress propio: el deny lo aplica kube-system-default-deny (ZT-11);
   # el único acceso sigue siendo kubectl port-forward vía host :8081, que vive
-  # en 00-probe-exceptions (probe-exception-kube-system, ZT-03).
+  # en host-doors-bootstrap/ (kube-system-from-host-zta, ZT-03).
   egress:
     # ZT-11 bugfix: kube-system-default-deny cubre EGRESS y dejó aislada la
     # UI → hubble-relay:4245 (sin esta regla el mapa de flujos queda vacío).

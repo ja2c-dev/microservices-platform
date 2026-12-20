@@ -15,7 +15,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: fluent-bit-collector
       app.kubernetes.io/instance: fluent-bit-collector
-  # Sin ingress de arranque: probe host 2020 en 00-probe-exceptions.yaml (ZT-03).
+  # Sin ingress de arranque: probe host 2020 en host-doors-bootstrap/ (ZT-03).
   # Scrape de Prometheus va en config/fluent-bit-collector/fluent-bit-network-policy.yaml
   egress:
     # Filtro kubernetes: enriquecimiento de metadatos vía API server

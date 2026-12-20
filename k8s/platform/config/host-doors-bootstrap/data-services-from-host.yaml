@@ -1,0 +1,36 @@
+# host→pods de data-services: sondas kubelet + webhook del apiserver que en
+# minikube llega como `host` (rabbitmq 9443 — E-18 pendiente, `kube-apiserver`
+# no matchea en esta topología). Única fuente de puertas host (check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: data-services-from-host-zta
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: data-services
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP # pgadmin: sonda=servicio [?]
+            - port: "6379"
+              protocol: TCP # redis: tcpSocket ping, sonda=servicio [?]
+            - port: "8000"
+              protocol: TCP # CNPG instance status (liveness/readiness)
+            - port: "8080"
+              protocol: TCP # cnpg-operator, redis-insight
+            - port: "8081"
+              protocol: TCP # rabbitmq-cluster-operator /healthz /readyz
+            - port: "9443"
+              protocol: TCP # rabbitmq webhook admisión: apiserver llega como host en minikube [?]
+            - port: "5671"
+              protocol: TCP # rabbitmq readiness tcpSocket (TLS; sonda=servicio, NO VERIFICADO E-03) [?]
+            - port: "15671"
+              protocol: TCP # rabbitmq readiness mgmt-TLS (NO VERIFICADO E-03) [?]

@@ -5,10 +5,10 @@
 #     DNS desde el nodo). Solo se revisa si cambia la topología.
 #   * `pending:` transitoria — puerta kubelet-sonda que vive aún en una CNP de
 #     componente; la compuerta G1 exige consolidarla en
-#     config/ambient-enrollment/00-probe-exceptions.yaml (ZT-03) y retirar
+#     config/host-doors-bootstrap/ (ZT-03) y retirar
 #     la entrada de esta lista. Campos `ports` acotan el alcance.
 #
-# La única fuente de puertas de sonda sin entrada aquí es 00-probe-exceptions.
+# La única fuente de puertas de sonda sin entrada aquí es host-doors-bootstrap/.
 entries:
   # --- Puertas estructurales (permanentes) --------------------------------
   - file: coredns-ingress-protection.yaml
@@ -29,7 +29,7 @@ entries:
 
   # --- ZT-03 COMPLETADO (Etapa 6) ------------------------------------------
   # Las 16 puertas host de componente que vivían aquí como `pending` se
-  # consolidaron en config/ambient-enrollment/00-probe-exceptions.yaml:
+  # consolidaron en config/host-doors-bootstrap/:
   #   sondas duplicadas → eliminadas de la CNP del componente;
   #   puertos que faltaban → añadidos por ns (rabbitmq 8081/9443/5671/15671,
   #   vco 9443, gitlab 2222/8075/6080, hubble-ui 8081);

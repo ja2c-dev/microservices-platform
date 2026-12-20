@@ -36,5 +36,5 @@ spec:
             - port: "6443"
               protocol: TCP
     # ZT-03: probes host 6080/8080 consolidados en
-    # config/ambient-enrollment/00-probe-exceptions.yaml
+    # config/host-doors-bootstrap/
     # Scrape de Prometheus (9402) va en config/cert-manager/cert-manager-network-policy.yaml (post-deploy).

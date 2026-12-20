@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: config-ambient-enrollment
+  name: config-mesh-enrollment
   namespace: argocd
   labels:
     platform.dev/part-of: microservices-platform
@@ -26,7 +26,7 @@ spec:
   source:
     repoURL: https://github.com/ja2c-dev/microservices-platform.git
     targetRevision: HEAD
-    path: k8s/platform/config/ambient-enrollment
+    path: k8s/platform/config/istio/mesh-enrollment
   destination:
     server: https://kubernetes.default.svc
     # SIN namespace fijo: gestiona recursos cluster-scoped (kind: Namespace,

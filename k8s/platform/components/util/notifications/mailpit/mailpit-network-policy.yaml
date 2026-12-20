@@ -13,7 +13,7 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: mailpit
-  # Sin ingress de arranque: probe host 8025 en 00-probe-exceptions.yaml (ZT-03).
+  # Sin ingress de arranque: probe host 8025 en host-doors-bootstrap/ (ZT-03).
   # Ingress SMTP de consumidores (1025, puerto de POD) va en
   # config/mailpit/mailpit-smtp-network-policy.yaml
   # Egress mínimo: solo DNS. En Cilium, la presencia de al menos una regla

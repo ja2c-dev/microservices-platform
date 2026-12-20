@@ -1,0 +1,23 @@
+# host→pods de notifications: sondas kubelet. Única fuente autorizada de
+# puertas host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: notifications-from-host-zta
+  namespace: notifications
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: notifications
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8025"
+              protocol: TCP # mailpit UI/health: sonda=servicio [?]
+            - port: "8080"
+              protocol: TCP # probe kubelet notifications (E-03 pendiente)

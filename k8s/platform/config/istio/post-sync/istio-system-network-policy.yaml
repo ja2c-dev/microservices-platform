@@ -5,8 +5,8 @@
 # enforcement por diseño, documentado aquí).
 #
 # Sondas kubelet de istio-system (istiod :8080 /debug/ready, gateway :15021
-# /healthz/ready): centralizadas en ambient-enrollment/00-probe-exceptions
-# (probe-exception-istio-system) — la única puerta host del clúster vive en
+# /healthz/ready): centralizadas en host-doors-bootstrap/
+# (istio-system-from-host-zta) — la única puerta host del clúster vive en
 # un solo fichero (I-01/check-cnp-doors).
 #
 # Egress del gateway: permitido a TODO endpoint del clúster (los backends son
@@ -14,7 +14,7 @@
 # mundo: DENEGADO — el gateway no habla con internet.
 ---
 # Default-deny de todo el namespace; las reglas concretas se suman por unión
-# en las CNP de abajo (y probe-exception-istio-system para las sondas).
+# en las CNP de abajo (y istio-system-from-host-zta para las sondas).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

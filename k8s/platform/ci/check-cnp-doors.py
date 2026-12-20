@@ -13,8 +13,9 @@ el allowlist justificada:
   * Ficheros cuyo nombre contiene 'required-from-enrollment'
 
 Excepciones:
-  * config/ambient-enrollment/00-probe-exceptions.yaml es la única fuente
-    autorizada de puertas host/remote-node de sonda (kubelet).
+  * El directorio config/host-doors-bootstrap/ es la única fuente
+    autorizada de puertas host/remote-node de nodo (sondas kubelet,
+    webhook-apiserver-via-host, port-forward del operador, egress a host).
   * platform/ci/doors-allowlist.yaml justifica el resto (edge ingress,
     forward DNS, entradas transitorias `pending:` hasta su tarea).
 
@@ -43,7 +44,7 @@ except ImportError:  # pragma: no cover
 ROOT = Path(__file__).resolve().parents[3]          # .../k8s/platform/ci/ -> repo
 DEFAULT_SCAN = ROOT / "k8s"
 ALLOWLIST = ROOT / "k8s" / "platform" / "ci" / "doors-allowlist.yaml"
-PROBE_FILE = "00-probe-exceptions.yaml"             # única fuente de sondas
+PROBE_DIR = "k8s/platform/config/host-doors-bootstrap/"  # única fuente de puertas host
 
 SENSITIVE_ENTITIES = {"host", "remote-node", "world", "cluster"}
 FORBIDDEN_PORTS = {"15001", "15008"}                # puertos envoy (bypass)
@@ -158,7 +159,7 @@ def scan_file(path: Path, allow: dict, verbose: bool) -> tuple[list[str], list[s
                         continue
                     ptxt = f":{','.join(sorted(ports))}" if ports else ""
                     msg = f"{rel}: {name} {direction}: {ent}{ptxt}"
-                    if base == PROBE_FILE and ent in {"host", "remote-node"}:
+                    if rel.startswith(PROBE_DIR) and ent in {"host", "remote-node"}:
                         exempt.append(f"{msg}  [sonda-oficial]")
                     elif allowlisted(allow, base, ent, ports):
                         exempt.append(f"{msg}  [allowlist]")
@@ -198,7 +199,7 @@ def main() -> int:
     )
     if fails:
         print(
-            "Cada puerta debe vivir en 00-probe-exceptions.yaml o tener una\n"
+            "Cada puerta debe vivir en host-doors-bootstrap/ o tener una\n"
             "entrada justificada en platform/ci/doors-allowlist.yaml."
         )
         return 1

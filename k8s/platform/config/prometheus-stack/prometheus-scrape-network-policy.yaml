@@ -230,8 +230,8 @@ spec:
             - port: "8443"
               protocol: TCP
     # ZT-03: métricas del nodo (kubelet 10250, cilium-agent 9962, hubble 9965)
-    # consolidadas en 00-probe-exceptions.yaml como
-    # prometheus-node-scrape-exception-zta (egress→host, excepción ZT-07).
+    # consolidadas en host-doors-bootstrap/ como
+    # monitoring-to-host-zta (egress→host, excepción ZT-07).
 ---
 # Alertmanager: recibe alertas de Prometheus, sirve su UI vía el sidecar
 # nginx basic-auth del propio pod (9080, desde istio-ingressgateway) y el datasource de

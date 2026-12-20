@@ -1,0 +1,25 @@
+# host→pods de identity (ZT-08): sondas health de Keycloak en el management
+# port 9000 (/health/started|ready|live), distinto del listener 8443. :8443 se
+# abre a host para port-forward del OPERADOR (validar arranque/UI) — NO es
+# sonda ni ingreso de servicio (eso va por gateway/config, wave 123).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: identity-from-host-zta
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: identity
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP # keycloak /health mgmt (sonda dedicada)
+            - port: "8443"
+              protocol: TCP # keycloak listener: port-forward del OPERADOR para validar arranque (NO es sonda; ingreso de servicio va por gateway/config)

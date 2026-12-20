@@ -17,7 +17,7 @@ spec:
       release: gitlab
   ingress:
     # ZT-03: probes del kubelet (8181/8080/8075/2222) consolidados en
-    # 00-probe-exceptions.yaml (probe-exception-repositories-zta).
+    # host-doors-bootstrap/ (repositories-from-host-zta).
     # Tráfico interno del chart:
     #   webservice/sidekiq/shell/migrations -> gitaly (gRPC 8075)
     #   gitlab-shell -> webservice internal API (8181)
@@ -93,7 +93,7 @@ spec:
       app.kubernetes.io/instance: gitlab
   ingress:
     # ZT-03: probes del kubelet (8181/8080/8075/2222) consolidados en
-    # 00-probe-exceptions.yaml (probe-exception-repositories-zta).
+    # host-doors-bootstrap/ (repositories-from-host-zta).
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/instance: gitlab
@@ -166,4 +166,4 @@ spec:
         - ports:
             - port: "10250"
               protocol: TCP
-    # ZT-03: probe kubelet 6080 consolidado en 00-probe-exceptions.yaml
+    # ZT-03: probe kubelet 6080 consolidado en host-doors-bootstrap/

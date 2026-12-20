@@ -1,0 +1,30 @@
+# EGRESS a host — excepción de nodo (ZT-07): prometheus scrapea métricas del
+# propio nodo (kubelet/cAdvisor :10250) y de los agentes hostNetwork de
+# Cilium (:9962 agente, :9965 hubble-metrics). En single-node llegan como
+# entidad `host`; en multi-nodo exigiría remote-node (familia C1-01).
+# Migrada desde config/prometheus-stack/prometheus-scrape-network-policy.yaml
+# para que este dir siga siendo la única fuente de puertas host.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitoring-to-host-zta
+  namespace: monitoring
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  egress:
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP # kubelet/cAdvisor
+            - port: "9962"
+              protocol: TCP # cilium-agent metrics (hostNetwork)
+            - port: "9965"
+              protocol: TCP # hubble-metrics (hostNetwork)

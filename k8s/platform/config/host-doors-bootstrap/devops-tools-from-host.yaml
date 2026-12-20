@@ -1,0 +1,25 @@
+# host→pods de devops-tools: sondas kubelet. Única fuente autorizada de
+# puertas host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: devops-tools-from-host-zta
+  namespace: devops-tools
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: devops-tools
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP # jenkins /login
+            - port: "8081"
+              protocol: TCP # nexus
+            - port: "9000"
+              protocol: TCP # sonarqube

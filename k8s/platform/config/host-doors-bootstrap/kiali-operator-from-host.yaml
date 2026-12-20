@@ -1,0 +1,21 @@
+# host→pods de kiali-operator: sonda del operator-sdk. Única fuente autorizada
+# de puertas host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kiali-operator-from-host-zta
+  namespace: kiali-operator
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: kiali-operator
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8081" # [?] probes del operator-sdk (VERIFICAR en E-03)
+              protocol: TCP

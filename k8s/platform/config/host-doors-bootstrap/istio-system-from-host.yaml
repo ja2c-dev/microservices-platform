@@ -1,0 +1,25 @@
+# host→pods de istio-system (N-12/ZT-10): el ns NO lleva istio-injection pero
+# tiene pods kubelet-sondeados: istiod /debug/ready :8080 y gateway
+# /healthz/ready :15021. Puerta aquí (no en la CNP de istio-system) para
+# mantener una sola fuente de verdad de excepciones de nodo.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: istio-system-from-host-zta
+  namespace: istio-system
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: istio-system
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP # istiod /debug/ready
+            - port: "15021"
+              protocol: TCP # gateway /healthz/ready

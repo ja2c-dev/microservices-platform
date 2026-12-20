@@ -1,0 +1,26 @@
+# host→pods de cert-manager: sondas kubelet. Única fuente autorizada de puertas
+# host (I-01, check-cnp-doors). Cilium 1.20.5 ya exime sondas kubelet
+# ("L3-Only INGRESS ALLOWED", D.4) — CNP documentada/forward-compat.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cert-manager-from-host-zta
+  namespace: cert-manager
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: cert-manager
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "6060"
+              protocol: TCP # trust-manager readiness
+            - port: "6080"
+              protocol: TCP # cert-manager-webhook health: sonda=servicio [?]
+            - port: "8080"
+              protocol: TCP # cert-manager controller /healthz

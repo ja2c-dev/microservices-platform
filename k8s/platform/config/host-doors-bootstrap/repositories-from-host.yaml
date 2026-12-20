@@ -1,0 +1,29 @@
+# host→pods de repositories: sondas kubelet (chart gitlab). Única fuente
+# autorizada de puertas host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: repositories-from-host-zta
+  namespace: repositories
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: repositories
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP # gitlab-shell probes (ssh; sonda=servicio) [?]
+            - port: "6080"
+              protocol: TCP # cert-manager webhook subchart gitlab: /healthz
+            - port: "8075"
+              protocol: TCP # gitaly probes (grpc; sonda=servicio) [?]
+            - port: "8080"
+              protocol: TCP # gitlab (webservice/registry): sonda=servicio [?]
+            - port: "8181"
+              protocol: TCP # gitlab workhorse internal: sonda=servicio [?]

@@ -25,7 +25,7 @@ spec:
             - port: "2020"
               protocol: TCP
     # Probes del kubelet: excepciÃ³n hostâ†’:2020 en
-    # config/ambient-enrollment/00-probe-exceptions.yaml (PROMPT 3 â€” sidecar).
+    # config/host-doors-bootstrap/ (PROMPT 3 â€” sidecar).
   egress:
     # EnvÃ­o de logs a OpenSearch (HTTP 9200); fluent-bit bufferiza y reintenta
     # si esta regla aÃºn no estÃ¡ aplicada

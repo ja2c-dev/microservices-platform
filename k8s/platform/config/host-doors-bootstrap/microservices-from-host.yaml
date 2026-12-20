@@ -1,0 +1,27 @@
+# host→pods de microservices: PENDIENTE (comentado). Los servicios Spring Boot
+# declaran sondas en application.yml fuera de GitOps (8080, eureka 8761,
+# config 8888) — VERIFICAR en E-03 si el deployment activo tiene sondas
+# kubelet; si las hay, descomentar y añadir a kustomization.yaml.
+#apiVersion: cilium.io/v2
+#kind: CiliumNetworkPolicy
+#metadata:
+#  name: microservices-from-host-zta
+#  namespace: microservices
+#  labels:
+#    part-of: microservices-platform
+#  annotations:
+#    argocd.argoproj.io/sync-wave: "0"
+#spec:
+#  endpointSelector:
+#    matchLabels:
+#      k8s:io.kubernetes.pod.namespace: microservices
+#  ingress:
+#    - fromEntities: [host]
+#      toPorts:
+#        - ports:
+#            - port: "8080"  # servicios Spring Boot [?]
+#              protocol: TCP
+#            - port: "8761"  # eureka-server [?]
+#              protocol: TCP
+#            - port: "8888"  # config-server [?]
+#              protocol: TCP

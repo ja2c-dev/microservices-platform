@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: config-host-doors-bootstrap-sync
+  namespace: argocd
+  labels:
+    platform.dev/part-of: microservices-platform
+    platform.dev/wave: "-2"
+    platform.dev/stage: config
+    platform.dev/group: platform
+  annotations:
+    # Wave 4 — ANTES del primer componente (headlamp 05, data-services 06+):
+    # las puertas host (sondas kubelet, webhook-apiserver-via-host en minikube,
+    # port-forward del operador, egress prometheus->nodo) deben existir desde
+    # el boot para poder VALIDAR el arranque real (port-forward a UIs; el caso
+    # redis-insight mostraba pod Ready + pod reiniciándose al golpear la UI).
+    # Vive fuera de mesh-enrollment (wave 200) precisamente por este orden.
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ja2c-dev/microservices-platform.git
+    targetRevision: HEAD
+    path: k8s/platform/config/host-doors-bootstrap
+  destination:
+    server: https://kubernetes.default.svc
+    # SIN namespace fijo: cada CNP lleva metadata.namespace explícito.
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

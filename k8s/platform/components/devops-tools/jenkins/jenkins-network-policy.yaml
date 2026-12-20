@@ -17,7 +17,7 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: jenkins
-  # Sin ingress de arranque: probe host 8080 en 00-probe-exceptions.yaml (ZT-03).
+  # Sin ingress de arranque: probe host 8080 en host-doors-bootstrap/ (ZT-03).
   # UI/API (istio-ingressgateway), métricas (Prometheus), JNLP de agentes (50000) y
   # webhooks de GitLab/SonarQube van en config/jenkins/ (post-deploy)
   egress:

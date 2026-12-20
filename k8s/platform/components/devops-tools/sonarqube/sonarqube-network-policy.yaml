@@ -16,7 +16,7 @@ spec:
     matchLabels:
       app: sonarqube
       release: sonarqube
-  # Sin ingress de arranque: probe host 9000 en 00-probe-exceptions.yaml (ZT-03).
+  # Sin ingress de arranque: probe host 9000 en host-doors-bootstrap/ (ZT-03).
   # UI (istio-ingressgateway), métricas (Prometheus) y scanner de Jenkins van en
   # config/sonarqube/sonarqube-network-policy.yaml (post-deploy)
   egress:

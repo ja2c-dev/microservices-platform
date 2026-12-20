@@ -1,0 +1,21 @@
+# host→pods de headlamp: sondas kubelet. Única fuente autorizada de puertas
+# host (I-01, check-cnp-doors).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: headlamp-from-host-zta
+  namespace: headlamp
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: headlamp
+  ingress:
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP # headlamp probe: sonda=servicio [?]

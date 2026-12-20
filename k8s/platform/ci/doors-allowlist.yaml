@@ -19,7 +19,7 @@ entries:
     reason: "DNS desde procesos del nodo + sondas kubelet 8080/8181 (CCNP fundacional, previa a la consolidación)"
   - file: kube-system-network-policy.yaml
     entity: host
-    reason: "ZT-11: forward DNS de coredns al resolver del nodo (resolv.conf minikube) + relay→agente hubble-peer :4244"
+    reason: "ZT-11: forward DNS de coredns al resolver del nodo + relay→agente hubble-peer :4244 + metrics-server→kubelet :10250"
   - file: kube-system-network-policy.yaml
     entity: remote-node
     reason: "ZT-11: hubble-relay→agentes Cilium :4244 en topologías multi-nodo (en single-node no aparece)"

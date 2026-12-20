@@ -501,18 +501,24 @@ if kubectl -n kube-system get daemonset cilium &>/dev/null && ! helm status cili
     exit 1
 fi
 
-if ! helm repo list 2>/dev/null | grep -q '^cilium[[:space:]]'; then
-    log_info "Agregando repositorio cilium..."
-    helm repo add cilium https://helm.cilium.io
-    helm repo update cilium  # acotado: un update global arrastra repos ajenos (ej. hashicorp 404)
-fi
+# Si el release ya está deployed, omitir repo+upgrade: --wait re-verifica
+# todos los pods (~5 min). Un release failed/pending SÍ reintenta.
+if helm status cilium -n kube-system 2>/dev/null | grep -q '^STATUS: deployed'; then
+    log_info "Cilium ya está instalado (release deployed); omitiendo install."
+else
+    if ! helm repo list 2>/dev/null | grep -q '^cilium[[:space:]]'; then
+        log_info "Agregando repositorio cilium..."
+        helm repo add cilium https://helm.cilium.io
+        helm repo update cilium  # acotado: un update global arrastra repos ajenos (ej. hashicorp 404)
+    fi
 
-log_info "Ejecutando: helm upgrade --install cilium cilium/cilium --version $CILIUM_VERSION --namespace kube-system -f $CILIUM_VALUES --wait"
-helm upgrade --install cilium cilium/cilium \
-    --version "$CILIUM_VERSION" \
-    --namespace kube-system \
-    -f "$CILIUM_VALUES" \
-    --wait --timeout 10m
+    log_info "Ejecutando: helm upgrade --install cilium cilium/cilium --version $CILIUM_VERSION --namespace kube-system -f $CILIUM_VALUES --wait"
+    helm upgrade --install cilium cilium/cilium \
+        --version "$CILIUM_VERSION" \
+        --namespace kube-system \
+        -f "$CILIUM_VALUES" \
+        --wait --timeout 10m
+fi
 
 for _ in $(seq 1 60); do
     kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null && break
@@ -532,55 +538,61 @@ log_success "Cilium instalado correctamente."
 # ============================================
 log_info "=== FASE 1: Instalando Longhorn (storage provisioner) ==="
 
-# Un solo default: si otro SC (p. ej. `standard` de minikube) lleva la
-# marca is-default-class se le quita antes de instalar — dos defaults
-# hacen ambigua la resolución de los PVC. (Se detecta por la etiqueta
-# "(default)" que imprime kubectl get sc.) Longhorn queda como default
-# vía persistence.defaultClass en sus values.
-existing_default_sc="$(kubectl get sc 2>/dev/null | awk '/\(default\)/ {print $1}' | grep -v '^longhorn' || true)"
-if [ -n "$existing_default_sc" ]; then
-    log_warning "StorageClasses default ajenos a Longhorn: $(echo "$existing_default_sc" | tr '\n' ' '). Se les quita la marca."
-    for sc in $existing_default_sc; do
-        kubectl annotate sc "$sc" storageclass.kubernetes.io/is-default-class- storageclass.beta.kubernetes.io/is-default-class- >/dev/null 2>&1 || true
-    done
-fi
-
-if ! helm repo list 2>/dev/null | grep -q '^longhorn[[:space:]]'; then
-    log_info "Agregando repositorio longhorn..."
-    helm repo add longhorn https://charts.longhorn.io
-    helm repo update longhorn
-fi
-
-# Prerequisito de nodo: iscsid activo (open-iscsi). Sin él el
-# preUpgradeChecker del chart aborta el upgrade con error legible.
-log_info "Ejecutando: helm upgrade --install longhorn longhorn/longhorn --version $LONGHORN_VERSION --namespace longhorn-system --create-namespace -f $LONGHORN_VALUES --wait"
-if helm upgrade --install longhorn longhorn/longhorn \
-    --version "$LONGHORN_VERSION" \
-    --namespace longhorn-system \
-    --create-namespace \
-    -f "$LONGHORN_VALUES" \
-    --wait --timeout 10m; then
-    log_success "Longhorn instalado correctamente."
+# Si el release ya está deployed, omitir unmark+repo+upgrade: --wait
+# re-verifica todos los pods (~5 min). Un release failed/pending reintenta.
+if helm status longhorn -n longhorn-system 2>/dev/null | grep -q '^STATUS: deployed'; then
+    log_info "Longhorn ya está instalado (release deployed); omitiendo install."
 else
-    # Fallo tolerado: el prerequisito de nodo (open-iscsi/nfs, README §2)
-    # ausente u otro error no debe detener el bootstrap. Se restaura un
-    # StorageClass default utilizable y se continúa con el provisioner
-    # del distro.
-    log_warning "Longhorn no se instaló (revisa prerequisitos de nodo: open-iscsi + nfs, README §2)."
-    log_warning "Se continúa con el storage provisioner por defecto del cluster."
-    fallback_sc="$(echo "$existing_default_sc" | head -1)"
-    if [ -z "$fallback_sc" ]; then
-        fallback_sc="$(kubectl get sc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -v '^longhorn' | head -1 || true)"
+    # Un solo default: si otro SC (p. ej. `standard` de minikube) lleva la
+    # marca is-default-class se le quita antes de instalar — dos defaults
+    # hacen ambigua la resolución de los PVC. (Se detecta por la etiqueta
+    # "(default)" que imprime kubectl get sc.) Longhorn queda como default
+    # vía persistence.defaultClass en sus values.
+    existing_default_sc="$(kubectl get sc 2>/dev/null | awk '/\(default\)/ {print $1}' | grep -v '^longhorn' || true)"
+    if [ -n "$existing_default_sc" ]; then
+        log_warning "StorageClasses default ajenos a Longhorn: $(echo "$existing_default_sc" | tr '\n' ' '). Se les quita la marca."
+        for sc in $existing_default_sc; do
+            kubectl annotate sc "$sc" storageclass.kubernetes.io/is-default-class- storageclass.beta.kubernetes.io/is-default-class- >/dev/null 2>&1 || true
+        done
     fi
-    if [ -n "$fallback_sc" ]; then
-        kubectl annotate sc "$fallback_sc" storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null 2>&1 || true
-        log_info "StorageClass por defecto restaurado: $fallback_sc"
+
+    if ! helm repo list 2>/dev/null | grep -q '^longhorn[[:space:]]'; then
+        log_info "Agregando repositorio longhorn..."
+        helm repo add longhorn https://charts.longhorn.io
+        helm repo update longhorn
+    fi
+
+    # Prerequisito de nodo: iscsid activo (open-iscsi). Sin él el
+    # preUpgradeChecker del chart aborta el upgrade con error legible.
+    log_info "Ejecutando: helm upgrade --install longhorn longhorn/longhorn --version $LONGHORN_VERSION --namespace longhorn-system --create-namespace -f $LONGHORN_VALUES --wait"
+    if helm upgrade --install longhorn longhorn/longhorn \
+        --version "$LONGHORN_VERSION" \
+        --namespace longhorn-system \
+        --create-namespace \
+        -f "$LONGHORN_VALUES" \
+        --wait --timeout 10m; then
+        log_success "Longhorn instalado correctamente."
     else
-        # Sin Longhorn ni provisioner del distro: ningún PVC resolvería —
-        # no tiene sentido continuar el bootstrap.
-        log_error "Longhorn falló y el cluster no tiene otro storage provisioner."
-        log_error "Instala el prerequisito de nodo (open-iscsi + nfs, README §2) o un provisioner antes de reintentar."
-        exit 1
+        # Fallo tolerado: el prerequisito de nodo (open-iscsi/nfs, README §2)
+        # ausente u otro error no debe detener el bootstrap. Se restaura un
+        # StorageClass default utilizable y se continúa con el provisioner
+        # del distro.
+        log_warning "Longhorn no se instaló (revisa prerequisitos de nodo: open-iscsi + nfs, README §2)."
+        log_warning "Se continúa con el storage provisioner por defecto del cluster."
+        fallback_sc="$(echo "$existing_default_sc" | head -1)"
+        if [ -z "$fallback_sc" ]; then
+            fallback_sc="$(kubectl get sc -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' 2>/dev/null | grep -v '^longhorn' | head -1 || true)"
+        fi
+        if [ -n "$fallback_sc" ]; then
+            kubectl annotate sc "$fallback_sc" storageclass.kubernetes.io/is-default-class=true --overwrite >/dev/null 2>&1 || true
+            log_info "StorageClass por defecto restaurado: $fallback_sc"
+        else
+            # Sin Longhorn ni provisioner del distro: ningún PVC resolvería —
+            # no tiene sentido continuar el bootstrap.
+            log_error "Longhorn falló y el cluster no tiene otro storage provisioner."
+            log_error "Instala el prerequisito de nodo (open-iscsi + nfs, README §2) o un provisioner antes de reintentar."
+            exit 1
+        fi
     fi
 fi
 
@@ -590,10 +602,14 @@ fi
 # ============================================
 log_info "=== FASE 2: Instalando metrics-server ==="
 
-# Si el APIService ya existe y NO lo instaló este script (addon del
-# distro: k3s, microk8s, minikube addon), no se adopta — mismo criterio
-# que con el Cilium ajeno.
-if kubectl get apiservice v1beta1.metrics.k8s.io &>/dev/null && ! helm status metrics-server -n kube-system &>/dev/null; then
+# Si el release ya está deployed, omitir repo+upgrade (--wait re-verifica
+# el Deployment ~5 min). Un release nuestro failed/pending SÍ reintenta:
+# si solo se chequeara el APIService, un install previo fallido dejaría
+# v1beta1.metrics.k8s.io registrado y se confundiría con addon del distro.
+if helm status metrics-server -n kube-system 2>/dev/null | grep -q '^STATUS: deployed'; then
+    log_info "metrics-server ya está instalado (release deployed); omitiendo install."
+elif kubectl get apiservice v1beta1.metrics.k8s.io &>/dev/null \
+    && ! helm status metrics-server -n kube-system &>/dev/null; then
     log_warning "Ya existe v1beta1.metrics.k8s.io (metrics-server del distro). Se omite la instalación Helm."
 else
     if ! helm repo list 2>/dev/null | grep -q '^metrics-server[[:space:]]'; then
@@ -639,24 +655,32 @@ log_success "Políticas de red de arranque aplicadas."
 # ============================================
 log_info "=== FASE 4: Instalando ArgoCD ==="
 
-# Agregar repositorio de ArgoCD si no está presente
-if ! helm repo list | grep -q "argo"; then
-    log_info "Agregando repositorio argo..."
-    helm repo add argo https://argoproj.github.io/argo-helm
-    helm repo update argo
-fi
+# Si el release ya está deployed, omitir repo+upgrade: además de los ~5 min
+# de --wait, cada upgrade recrea el helm hook argocd-redis-secret-init, que
+# compite por quota con los pods ya desplegados. Un release failed/pending
+# SÍ reintenta (camino de recuperación).
+if helm status argocd -n "$NAMESPACE_ARGOCD" 2>/dev/null | grep -q '^STATUS: deployed'; then
+    log_info "ArgoCD ya está instalado (release deployed); omitiendo install."
+else
+    # Agregar repositorio de ArgoCD si no está presente
+    if ! helm repo list | grep -q "argo"; then
+        log_info "Agregando repositorio argo..."
+        helm repo add argo https://argoproj.github.io/argo-helm
+        helm repo update argo
+    fi
 
-# Asegurar que el namespace argocd existe
-if ! namespace_exists "$NAMESPACE_ARGOCD"; then
-    log_info "Creando namespace $NAMESPACE_ARGOCD..."
-    kubectl create namespace "$NAMESPACE_ARGOCD"
-fi
+    # Asegurar que el namespace argocd existe
+    if ! namespace_exists "$NAMESPACE_ARGOCD"; then
+        log_info "Creando namespace $NAMESPACE_ARGOCD..."
+        kubectl create namespace "$NAMESPACE_ARGOCD"
+    fi
 
-log_info "Ejecutando: helm upgrade --install argocd argo/argo-cd --namespace $NAMESPACE_ARGOCD -f $ARGOCD_VALUES --wait"
-helm upgrade --install argocd argo/argo-cd \
-    --namespace "$NAMESPACE_ARGOCD" \
-    -f "$ARGOCD_VALUES" \
-    --wait --timeout 10m --debug
+    log_info "Ejecutando: helm upgrade --install argocd argo/argo-cd --namespace $NAMESPACE_ARGOCD -f $ARGOCD_VALUES --wait"
+    helm upgrade --install argocd argo/argo-cd \
+        --namespace "$NAMESPACE_ARGOCD" \
+        -f "$ARGOCD_VALUES" \
+        --wait --timeout 10m --debug
+fi
 
 log_success "ArgoCD instalado correctamente."
 

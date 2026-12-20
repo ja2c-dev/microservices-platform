@@ -163,3 +163,13 @@ spec:
         - ports:
             - port: "4443"
               protocol: TCP
+  # El scrape de métricas va al kubelet (entidad host) :10250; sin este
+  # egress el probe metric-storage-ready nunca sirve y el Deployment no
+  # llega a Available → helm --wait de Fase 2 aborta por timeout.
+  egress:
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP

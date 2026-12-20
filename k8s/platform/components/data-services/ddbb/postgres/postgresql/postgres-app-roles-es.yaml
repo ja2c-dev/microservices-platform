@@ -88,3 +88,26 @@ spec:
       remoteRef:
         key: secret/data/platform/databases/pgadmin
         property: password
+---
+# ZT-08: rol keycloak en el cluster compartido (decisión del usuario: una sola
+# instancia CNPG para ahorrar recursos; el diseño original pedía CNPG dedicado).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: keycloak-db-credentials
+  namespace: data-services
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: keycloak-db-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/databases/keycloak
+        property: password

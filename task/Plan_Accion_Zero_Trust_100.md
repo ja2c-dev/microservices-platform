@@ -193,7 +193,7 @@ Cada tarea tiene identificador, acción, artefactos, verificación, evidencia, p
 |---|---|
 | Namespace | `identity`, con default-deny y sidecar Istio; se añade a la lista de STRICT de ZT-17 |
 | Despliegue | Application de ArgoCD (`platform-keycloak`), ordenada detrás de CNPG y cert-manager; manifests o chart en Git (el operador oficial es opcional si se quiere realm-import como CR) |
-| Base de datos | clúster CNPG `keycloak` dedicado, una instancia pequeña con backups activados; nunca compartir instancia con las aplicaciones |
+| Base de datos | clúster CNPG `keycloak` dedicado, una instancia pequeña con backups activados; nunca compartir instancia con las aplicaciones. **⚠ DESCARTADO por decisión del usuario (lab efímero): se usa la base `keycloak` del cluster CNPG compartido `postgres` en data-services — rol+credencial vía postgres-app-init-job + ESO; en producción volver al dedicado** |
 | Exposición | Gateway de Istio existente; hostname tipo `keycloak.<ip-de-nodo>.nip.io` con certificado de cert-manager y la CA de plataforma; TLS termina en el gateway y dentro del mesh viaja mTLS |
 | Runtime | 1 réplica; requests 250m/512Mi, limits 500m/1Gi; hostname estricto y proxy headers según versión (en 26.x, `KC_PROXY_HEADERS`) |
 | Realm | `platform`; el realm `master` queda exclusivamente como break-glass |

@@ -1,0 +1,33 @@
+# Cert TLS del listener HTTPS de Keycloak (:8443) — regla de arquitectura 2.3:
+# TLS nativo en todo servicio que expone listener. El TLS de usuario sigue
+# terminando en el Gateway de Istio (wildcard *.dev.lab); este cert protege el
+# salto gateway→keycloak, que ZT-18 re-cifrará con BackendTLSPolicy validando
+# CA + hostname (por eso el SAN incluye los nombres internos del Service y
+# keycloak.dev.lab). Hot-reload al rotar desde KC 23.x (sin reinicio).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak-tls
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: keycloak-tls
+  duration: 8760h
+  renewBefore: 720h
+  commonName: keycloak.identity.svc.cluster.local
+  dnsNames:
+    - keycloak
+    - keycloak.identity
+    - keycloak.identity.svc
+    - keycloak.identity.svc.cluster.local
+    - keycloak.dev.lab        # SAN del host público (validación BackendTLSPolicy)
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: platform-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io

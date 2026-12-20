@@ -52,3 +52,13 @@ spec:
         - ports:
             - port: "5432"
               protocol: TCP
+    # 4. Keycloak (ZT-08): cluster compartido por decisión del usuario; el rol
+    #    keycloak se crea en postgres-app-init-job y consume la base keycloak.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: identity
+            app: keycloak
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

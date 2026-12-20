@@ -20,6 +20,7 @@ resources:
   - postgres-tls.yaml           # serverTLSSecret del Cluster CNPG → ns data-services (wave 2)
   - prometheus-server-tls.yaml  # server :9090 TLS → ns monitoring (wave 2)
   - vault-tls.yaml              # listener :8200 TLS → ns secrets-manager (wave 2)
+  - keycloak-tls.yaml           # listener :8443 TLS → ns identity (wave 2)
   - redis-tls.yaml              # TLS del standalone Redis → ns data-services (wave 2)
   - ca-configmaps.yaml          # Bundle trust-manager → ConfigMap platform-ca por ns (wave 3)
 

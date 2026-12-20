@@ -75,6 +75,11 @@ spec:
                 secretKeyRef:
                   name: pgadmin-db-credentials
                   key: password
+            - name: APP_PASS_KEYCLOAK
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-credentials
+                  key: password
           command: ["/bin/sh", "-e", "-c"]
           args:
             - |
@@ -107,6 +112,14 @@ spec:
               GRANT pg_read_all_stats TO :"app_name";
               SQL
 
+              # ZT-08: Keycloak comparte el cluster por decisión del usuario
+              # (ahorro de recursos en lab; el diseño ZT-08 pedía CNPG dedicado).
+              psql -v ON_ERROR_STOP=1 --set=app_name=keycloak --set=app_pass="$APP_PASS_KEYCLOAK" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_name', :'app_pass')
+              WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_name') \gexec
+              ALTER ROLE :"app_name" LOGIN PASSWORD :'app_pass';
+              SQL
+
               psql -v ON_ERROR_STOP=1 --set=app_name=nexus --set=app_pass="$APP_PASS_NEXUS" <<'SQL'
               SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_name', :'app_pass')
               WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_name') \gexec
@@ -123,6 +136,9 @@ spec:
               SELECT 'CREATE DATABASE nexus OWNER nexus'
               WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'nexus') \gexec
               ALTER DATABASE nexus OWNER TO nexus;
+              SELECT 'CREATE DATABASE keycloak OWNER keycloak'
+              WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak') \gexec
+              ALTER DATABASE keycloak OWNER TO keycloak;
               SQL
 
               # Requisitos Sonatype: schema nexus owned by nexus + extensión pg_trgm.

@@ -1,0 +1,57 @@
+# ZT-08: credenciales de Keycloak vía ESO — nada de secretos hardcodeados.
+# 1) keycloak-db-credentials: basic-auth del rol `keycloak` creado por
+#    postgres-app-init-job en el cluster CNPG `postgres` COMPARTIDO de
+#    data-services (decisión del usuario; el diseño ZT-08 pedía CNPG dedicado).
+#    Las env KC_DB_* leen sus keys username/password.
+# 2) keycloak-admin-credentials: admin bootstrap de la UI (realm master,
+#    llave de emergencia); sembrado en bootstrap.sh como tools/keycloak.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: keycloak-db-credentials
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: keycloak-db-credentials
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/basic-auth
+      data:
+        username: keycloak
+        password: "{{ .password }}"
+  data:
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/databases/keycloak
+        property: password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: keycloak-admin-credentials
+  namespace: identity
+  labels:
+    part-of: microservices-platform
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: keycloak-admin-credentials
+    creationPolicy: Owner
+  data:
+    - secretKey: username
+      remoteRef:
+        key: secret/data/platform/tools/keycloak
+        property: admin-user
+    - secretKey: password
+      remoteRef:
+        key: secret/data/platform/tools/keycloak
+        property: admin-password

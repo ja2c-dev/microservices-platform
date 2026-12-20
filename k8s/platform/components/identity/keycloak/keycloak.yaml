@@ -6,10 +6,17 @@ metadata:
     app: keycloak
 spec:
   ports:
+    # TLS nativo (:8443): el Service cambia a https — la puerta CNP y la
+    # futura VirtualService/BackendTLSPolicy de ZT-08/ZT-18 usan este puerto.
     - protocol: TCP
-      port: 8080
-      targetPort: http
-      name: http
+      port: 8443
+      targetPort: https
+      name: https
+    # HTTP plano (upstream, desactivado con KC_HTTP_ENABLED:false):
+    # - protocol: TCP
+    #   port: 8080
+    #   targetPort: http
+    #   name: http
   selector:
     app: keycloak
   type: ClusterIP
@@ -36,8 +43,12 @@ metadata:
     app: keycloak
 spec:
   serviceName: keycloak-discovery
-  # Run with one replica to save resources, or with two replicas to allow for rolling updates for configuration changes
-  replicas: 2
+  # ZT-08 (diseño 3.1): 1 réplica en lab. Upstream traía `replicas: 2` para
+  # rolling updates sin pérdida de caché; se reduce a 1 porque el presupuesto
+  # del plan es 250m/512Mi por réplica y el nodo es single-node. Escalar exige
+  # reactivar KC_CACHE=ispn y los puertos jgroups (comentados abajo).
+  # replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: keycloak
@@ -51,10 +62,23 @@ spec:
           image: quay.io/keycloak/keycloak:26.8.3
           args: ["start"]
           env:
+            # ZT-08: admin bootstrap desde Secret ESO (tools/keycloak en
+            # Vault) — break-glass documentado; nunca credenciales en Git.
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin-credentials
+                  key: username
             - name: KC_BOOTSTRAP_ADMIN_PASSWORD
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin-credentials
+                  key: password
+            # (upstream traía credenciales literales, sustituidas por ESO:)
+            # - name: KC_BOOTSTRAP_ADMIN_USERNAME
+            #   value: "admin"
+            # - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+            #   value: "admin"
             # In a production environment, add a TLS certificate to Keycloak to either end-to-end encrypt the traffic between
             # the client or Keycloak, or to encrypt the traffic between your proxy and Keycloak.
             # Respect the proxy headers forwarded by the reverse proxy
@@ -62,43 +86,103 @@ spec:
             # from other sources than your proxy if you continue to use proxy headers.
             - name: KC_PROXY_HEADERS
               value: "xforwarded"
+            # HTTP plano OFF: regla 2.3 — listener TLS nativo en :8443.
+            # El health/management port :9000 sigue siendo http (KC default).
             - name: KC_HTTP_ENABLED
-              value: "true"
+              value: "false"
+            - name: KC_HTTP_MANAGEMENT_SCHEME
+              value: "http"
             # In this explorative setup, no strict hostname is set.
             # For production environments, set a hostname for a secure setup.
+            # ZT-08: hostname estricto; la ruta TLS del gateway para
+            # keycloak.dev.lab forma parte del despliegue ZT-08.
+            - name: KC_HOSTNAME
+              value: "keycloak.dev.lab"
             - name: KC_HOSTNAME_STRICT
-              value: "false"
+              value: "true"
+            # (upstream venía sin hostname estricto:)
+            # - name: KC_HOSTNAME_STRICT
+            #   value: "false"
             - name: KC_HEALTH_ENABLED
               value: "true"
-            - name: 'KC_CACHE'
-              value: 'ispn'
+            # --- JGroups/clustering (upstream, desactivado en este lab) ---
+            # Caché distribuida Infinispan para el modo 2 réplicas; con 1
+            # réplica el modo `local` por defecto basta y evita abrir puertos
+            # jgroups. Descomentar si se escala:
+            # - name: 'KC_CACHE'
+            #   value: 'ispn'
             # Passing the Pod's IP primary address to the JGroups clustering as this is required in IPv6 only setups
-            - name: POD_IP
-              valueFrom:
-                fieldRef:
-                  fieldPath: status.podIP
+            # - name: POD_IP
+            #   valueFrom:
+            #     fieldRef:
+            #       fieldPath: status.podIP
             # Instruct JGroups which DNS hostname to use to discover other Keycloak nodes
             # Needs to be unique for each Keycloak cluster
-            - name: KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS
-              value: '$(POD_IP)'
-            - name: 'KC_DB_URL_DATABASE'
-              value: 'keycloak'
-            - name: 'KC_DB_URL_HOST'
-              value: 'postgres'
+            # - name: 'KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS'
+            #   value: '$(POD_IP)'
+            # --- TLS nativo en Keycloak (ACTIVO — regla 2.3) ---
+            # Listener :8443 firmado por platform-ca-issuer (Certificate
+            # keycloak-tls). El TLS de usuario termina en el Gateway y el
+            # salto gateway→keycloak irá re-cifrado: mTLS del mesh +
+            # BackendTLSPolicy (ZT-18) que valida CA+hostname de este cert.
+            # Hot-reload del cert al rotar (KC >= 23.x), sin reinicio.
+            - name: 'KC_HTTPS_CERTIFICATE_FILE'
+              value: '/etc/x509/https/tls.crt'
+            - name: 'KC_HTTPS_CERTIFICATE_KEY_FILE'
+              value: '/etc/x509/https/tls.key'
+            # Base de datos: cluster CNPG `postgres` COMPARTIDO en
+            # data-services — decisión del usuario (una sola instancia para
+            # ahorrar recursos; el diseño ZT-08 §3.1 pedía CNPG dedicado).
+            # Rol+base `keycloak` los crea postgres-app-init-job. El pg_hba del
+            # cluster exige hostssl → sslmode=verify-full con la CA de
+            # plataforma (ConfigMap platform-ca vía trust-manager, ver mount).
             - name: 'KC_DB'
               value: 'postgres'
-            # In a production environment, use a secret to store username and password to the database
-            - name: 'KC_DB_PASSWORD'
+            - name: 'KC_DB_URL_HOST'
+              value: 'postgres-rw.data-services'
+            - name: 'KC_DB_URL_DATABASE'
               value: 'keycloak'
+            - name: 'KC_DB_URL_PROPERTIES'
+              value: '?sslmode=verify-full&sslrootcert=/etc/platform-ca/ca.crt'
             - name: 'KC_DB_USERNAME'
-              value: 'keycloak'
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-credentials
+                  key: username
+            - name: 'KC_DB_PASSWORD'
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-credentials
+                  key: password
+            # (upstream apuntaba al postgres efímero local con credenciales
+            # literales — sustituido por el cluster compartido + ESO:)
+            # - name: 'KC_DB_URL_HOST'
+            #   value: 'postgres'
+            # - name: 'KC_DB_PASSWORD'
+            #   value: 'keycloak'
+            # - name: 'KC_DB_USERNAME'
+            #   value: 'keycloak'
+          volumeMounts:
+            # CA pública de plataforma para verify-full contra postgres-rw
+            # (Bundle trust-manager materializa ConfigMap platform-ca aquí).
+            - name: platform-ca
+              mountPath: /etc/platform-ca
+              readOnly: true
+            # Cert TLS nativo del listener :8443 (Certificate keycloak-tls).
+            - name: keycloak-tls
+              mountPath: /etc/x509/https
+              readOnly: true
           ports:
-            - name: http
-              containerPort: 8080
-            - name: jgroups
-              containerPort: 7800
-            - name: jgroups-fd
-              containerPort: 57800
+            - name: https
+              containerPort: 8443
+            # HTTP plano desactivado por regla 2.3 (TLS nativo):
+            # - name: http
+            #   containerPort: 8080
+            # JGroups (upstream, retirado junto a KC_CACHE=ispn en single-node):
+            # - name: jgroups
+            #   containerPort: 7800
+            # - name: jgroups-fd
+            #   containerPort: 57800
           startupProbe:
             httpGet:
               path: /health/started
@@ -117,66 +201,94 @@ spec:
               port: 9000
             periodSeconds: 10
             failureThreshold: 3
+          # ZT-08 (diseño 3.1): requests 250m/512Mi, limits 500m/1Gi.
           resources:
             limits:
-              cpu: 2000m
-              memory: 2000Mi
-            requests:
               cpu: 500m
-              memory: 1700Mi
----
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          # (upstream pedía mucho más para el modo 2 réplicas:)
+          # resources:
+          #   limits:
+          #     cpu: 2000m
+          #     memory: 2000Mi
+          #   requests:
+          #     cpu: 500m
+          #     memory: 1700Mi
+      volumes:
+        - name: platform-ca
+          configMap:
+            name: platform-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: keycloak-tls
+          secret:
+            secretName: keycloak-tls
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+# --- PostgreSQL efímero de la plantilla upstream (DESACTIVADO) -------------
 # This is deployment of PostgreSQL with an ephemeral storage for testing: Once the Pod stops, the data is lost.
 # For a production setup, replace it with a database setup that persists your data.
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: postgres
-  labels:
-    app: postgres
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: postgres
-  template:
-    metadata:
-      labels:
-        app: postgres
-    spec:
-      containers:
-        - name: postgres
-          image: mirror.gcr.io/postgres:17
-          env:
-            - name: POSTGRES_USER
-              value: "keycloak"
-            - name: POSTGRES_PASSWORD
-              value: "keycloak"
-            - name: POSTGRES_DB
-              value: "keycloak"
-            - name: POSTGRES_LOG_STATEMENT
-              value: "all"
-          ports:
-            - name: postgres
-              containerPort: 5432
-          volumeMounts:
-            # Using volume mount for PostgreSQL's data folder as it is otherwise not writable
-            - name: postgres-data
-              mountPath: /var/lib/postgresql/data
-      volumes:
-        - name: postgres-data
-          emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  labels:
-    app: postgres
-  name: postgres
-spec:
-  selector:
-    app: postgres
-  ports:
-    - protocol: TCP
-      port: 5432
-      targetPort: 5432
-  type: ClusterIP
+# Sustituido por el cluster CNPG compartido `postgres` (data-services) por
+# decisión del usuario; rol+base `keycloak` se crean en postgres-app-init-job
+# con credencial de ESO. Se conserva comentado como referencia upstream.
+# ---
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: postgres
+#   labels:
+#     app: postgres
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: postgres
+#   template:
+#     metadata:
+#       labels:
+#         app: postgres
+#     spec:
+#       containers:
+#         - name: postgres
+#           image: mirror.gcr.io/postgres:17
+#           env:
+#             - name: POSTGRES_USER
+#               value: "keycloak"
+#             - name: POSTGRES_PASSWORD
+#               value: "keycloak"
+#             - name: POSTGRES_DB
+#               value: "keycloak"
+#             - name: POSTGRES_LOG_STATEMENT
+#               value: "all"
+#           ports:
+#             - name: postgres
+#               containerPort: 5432
+#           volumeMounts:
+#             # Using volume mount for PostgreSQL's data folder as it is otherwise not writable
+#             - name: postgres-data
+#               mountPath: /var/lib/postgresql/data
+#       volumes:
+#         - name: postgres-data
+#           emptyDir: {}
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   labels:
+#     app: postgres
+#   name: postgres
+# spec:
+#   selector:
+#     app: postgres
+#   ports:
+#     - protocol: TCP
+#       port: 5432
+#       targetPort: 5432
+#   type: ClusterIP

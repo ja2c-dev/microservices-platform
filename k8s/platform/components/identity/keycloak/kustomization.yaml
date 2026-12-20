@@ -10,4 +10,8 @@ labels:
     includeSelectors: false
 
 resources:
-  - keycloak.yml
+  - keycloak.yaml
+  - keycloak-es.yaml
+  - keycloak-network-policy.yaml
+  # NOTA: sin keycloak-cnpg.yaml — BD en el cluster CNPG compartido
+  # `postgres` (data-services); rol+base los crea postgres-app-init-job.

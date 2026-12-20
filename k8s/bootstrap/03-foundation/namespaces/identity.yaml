@@ -22,13 +22,14 @@ metadata:
 spec:
   hard:
 
-    requests.cpu: "500m"
-    requests.memory: "500Mi"
-    
-    # --- PICOS MÁXIMOS (Burst Protection / Undercommit) ---
-    # security aloja Trivy Operator y herramientas de escaneo que pueden tener picos.
-    limits.cpu: "1000m"
-    limits.memory: "1Gi"
+    # ZT-08: Keycloak (250m/512Mi) + sidecar istio (~100m/128Mi). El CNPG
+    # dedicado se descartó: la BD vive en el cluster compartido postgres
+    # (data-services) — decisión del usuario para ahorrar recursos.
+    requests.cpu: "600m"
+    requests.memory: "768Mi"
+
+    limits.cpu: "1500m"
+    limits.memory: "2Gi"
 
     pods: "10"
 ---
@@ -66,7 +67,7 @@ metadata:
   labels:
     part-of: microservices-platform
 spec:
-  podSelector: {} # Afecta a todos los pods DENTRO de 'security'
+  podSelector: {} # Afecta a todos los pods DENTRO de 'identity'
   policyTypes:
   - Ingress
   - Egress

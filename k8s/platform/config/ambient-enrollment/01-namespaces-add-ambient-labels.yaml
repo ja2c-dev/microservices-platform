@@ -150,6 +150,18 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false
     argocd.argoproj.io/sync-wave: "5"
+---
+# identity (ZT-08): Keycloak con sidecar Istio; namespace añadido a la lista
+# STRICT de ZT-17 cuando llegue esa fase (PERMISSIVE de momento).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: identity
+  labels:
+    istio-injection: enabled
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "5"
 
 # ===== EXCLUIDOS PERMANENTES: NO descomentar =====
 # ---

@@ -39,6 +39,7 @@ spec:
             - notifications   # futuros clientes SMTP/mailpit
             - microservices   # consumidores amqp/pg futuros
             - secrets-manager # VCO→Vault https (mount) y caProvider del CSS de ESO
+            - identity        # keycloak→postgres-rw sslmode=verify-full
 ---
 # Mismo CA pero como SECRET — el consumidor que solo monta Secrets es GitLab
 # (redisTLS.caFile). Kiali ya no lo usa: su CA llega por el CM kiali-cabundle

@@ -21,6 +21,15 @@ resources:
     cpu: 1000m
     memory: 2Gi
 
+# PSA baseline en devops-tools prohíbe privileged: el init-sysctl del chart
+# (sube vm.max_map_count/fs.file-max para el ES embebido) no puede correr —
+# pod rechazado en admisión. Sin él los bootstrap checks de ES fallarían en
+# el nodo minikube; se desactivan ambos (entorno dev, heap ya reducido abajo).
+initSysctl:
+  enabled: false
+elasticsearch:
+  bootstrapChecks: false
+
 # Heap del Elasticsearch embebido (reducido para el clúster de desarrollo)
 elasticsearchJavaOpts: "-Xmx512m -Xms512m"
 

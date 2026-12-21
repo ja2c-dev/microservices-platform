@@ -20,22 +20,24 @@ metadata:
   name: data-services-quota
   namespace: data-services
 spec:
-  # Dimensionado contra la suma real de limits del namespace (rev. 2026-12-14):
-  #   operators (cnpg 100m + redis 200m + rabbitmq ~200m) + redis 250m +
-  #   redis-insight 500m + rabbitmq 500m + pgadmin 500m = 2250m/3888Mi
-  #   + postgres-1 (250m/512Mi) = 2500m/4400Mi en estado estacionario.
-  #   (redis-insight subió 150m→500m el 2026-12-14 por el fix de readiness
-  #   flap bajo descarga de assets — sin el ajuste el rollout moría en
-  #   FailedCreate: requested 550m > headroom 300m.)
+  # Dimensionado contra la suma real de limits del namespace (rev. 2026-12-20):
+  #   uso observado SIN pgadmin: 3000m/4464Mi —
+  #     cnpg 100m + redis-operator 200m + rabbitmq-operator 200m +
+  #     postgres-1 250m + rabbitmq-server 500m + redis-0 750m +
+  #     redis-insight 1000m (ambos con 2 contenedores).
+  #   + pgadmin 500m/1Gi = 3500m/5480Mi estacionario.
+  #   (El sizing anterior —3400m, rev 2026-12-14— contó redis/redis-insight
+  #   single-container; el segundo contenedor de cada uno se comió el
+  #   headroom y pgadmin quedó en FailedCreate: 3500m > 3400m.)
   # Headroom: initdb de CNPG (250m/512Mi transitorio en bootstrap) y
   # rolling-update surge de un Deployment (peor caso redis-insight +550m).
   hard:
 
-    requests.cpu: "1200m"
+    requests.cpu: "1500m"
     requests.memory: "3Gi"
 
-    limits.cpu: "3400m"
-    limits.memory: "5.5Gi"
+    limits.cpu: "4200m"
+    limits.memory: "6.5Gi"
 
     pods: "15"
 ---

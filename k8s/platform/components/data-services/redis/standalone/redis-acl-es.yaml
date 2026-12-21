@@ -28,6 +28,13 @@ spec:
     template:
       type: Opaque
       data:
+        # mergePolicy Replace: SOLO aterrizan las keys de template.data —
+        # spec.data abajo es solo fuente de variables. password/gitlab/insight
+        # se re-emiten explícitas para que existan como keys del Secret
+        # (redis-0 lee `password` vía redisStandalone.redisSecret.secretKey).
+        password: '{{ .password }}'
+        gitlab: '{{ .gitlab }}'
+        insight: '{{ .insight }}'
         user.acl: |
           user default on >{{ .password }} ~* &* +@all
           user gitlab on >{{ .gitlab }} ~* &* +@all

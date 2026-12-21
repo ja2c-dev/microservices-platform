@@ -19,9 +19,11 @@ resources:
 # trust-manager monta el Secret trust-manager-tls que emite cert-manager
 # vía su propio Certificate (wave 0). Sin orden, el pod arranca antes de
 # que exista el secret y queda en FailedMount ("secret trust-manager-tls
-# not found"). Wave 4 => ArgoCD espera a que los Certificates de wave 2
-# estén Ready (cert-manager ya operativo y el TLS emitido) antes de
-# aplicar el Deployment.
+# not found"). Wave 1 => ArgoCD espera a que wave 0 esté healthy —
+# cert-manager Ready y Certificate/trust-manager emitido (el secret ya
+# existe) — antes de aplicar el Deployment. Además el pod queda activo
+# ANTES de los Bundles de wave 3: el ValidatingWebhookConfiguration del
+# chart intercepta sus creaciones (webhook down = connection refused).
 patches:
   - target:
       kind: Deployment
@@ -32,7 +34,7 @@ patches:
       metadata:
         name: trust-manager
         annotations:
-          argocd.argoproj.io/sync-wave: "4"
+          argocd.argoproj.io/sync-wave: "1"
 
 helmCharts:
   - name: cert-manager
